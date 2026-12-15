@@ -100,9 +100,9 @@ On macOS, compiling CmdStan needs Apple's command-line tools (`xcode-select --in
 ## 3. Demo
 
 ```bash
-quarto render paper/standard_model_short.qmd --to pdf    # main text + supplement, for review
-quarto render paper/standard_model_short.qmd --to docx   # main text only
-quarto render paper/si/supplement.qmd                    # supplement only
+quarto render paper/standard_model_short.qmd --to pnas-pdf   # main text, PNAS format
+quarto render paper/standard_model_short.qmd --to docx       # main text, Word
+quarto render paper/si/supplement.qmd                        # supplement
 ```
 
 These build from the intermediate results committed in `paper/cache/`, so they need no
@@ -110,9 +110,9 @@ model fits, no data download and no cluster.
 
 **Expected output.**
 
-- `paper/standard_model_short.pdf` — 30 pages: the main text followed by the supplement
+- `paper/standard_model_short.pdf` — 8 pages: the main text in PNAS format
 - `paper/standard_model_short.docx` — the main text, with figures embedded
-- `paper/si/supplement.pdf` — the 19-page standalone supplement
+- `paper/si/supplement.pdf` — the 17-page supplement
 
 Word labels in the figures are placed by `ggrepel`, whose positions vary slightly from
 one build to the next; everything else is identical.

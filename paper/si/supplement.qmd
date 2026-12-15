@@ -1,18 +1,20 @@
 ---
-title: "Supplementary Information for *Children, but not language models, show accelerating returns in word learning*"
+title: "Supplementary Information for *Children, but not language models, show accelerating returns in vocabulary growth*"
 bibliography: ../standard_model.bib
-csl: ../nature.csl
-# Supplementary items are numbered from 1 with a lowercase S prefix: "fig. S1",
-# "table S1". The S belongs to the NUMBER, not the label -- putting it in fig-title
-# yields "fig. S 1", because Quarto joins label and number with a hardcoded space and
+csl: ../pnas.csl
+filters:
+  - ../cite_names.lua       # "Following @feng2024" prints as "Following Feng et al. (12)"
+# Supplementary items are numbered from 1 with an S prefix: "Fig. S1",
+# "Table S1". The S belongs to the NUMBER, not the label -- putting it in fig-title
+# yields "Fig. S 1", because Quarto joins label and number with a hardcoded space and
 # in PDF that join happens inside LaTeX's caption machinery, out of reach of a Lua
 # filter on the Pandoc AST. Redefining \thefigure / \thetable below puts the S in the
 # counter itself, so captions and \ref both render "S1" with no stray space.
 crossref:
-  fig-title: "fig."
-  tbl-title: "table"
-  fig-prefix: "fig."
-  tbl-prefix: "table"
+  fig-title: "Fig."
+  tbl-title: "Table"
+  fig-prefix: "Fig."
+  tbl-prefix: "Table"
 format:
   pdf:
     documentclass: article
@@ -48,9 +50,8 @@ format:
 Standalone supplement, for submission.
 
 WHY THIS FILE EXISTS. Journals take the supplementary materials as a separate file,
-while the working PDF folds them into the main document for review. This
-builds the SI on its own from the SAME source -- paper/supplemental.qmd -- so there is one
-copy of the supplement, not two that can drift apart.
+and its landscape tables do not fit the two-column main text. This builds the SI on its
+own from paper/supplemental.qmd, which nothing else includes.
 
 PDF rather than docx is deliberate. The SI carries thirteen kableExtra
 tables using pack_rows, add_header_above and landscape, none of which survive a Word
