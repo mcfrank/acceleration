@@ -104,23 +104,22 @@ knitr::opts_chunk$set(
     setNames(paste0("S", seq_along(tbls)), tbls))
 })
 
-# Comma-and-"and" series ("figs. S1, S2 and S4").
+# Comma-and-"and" series ("Figs. S1, S2 and S4").
 .si_series <- function(ns) if (length(ns) == 1) ns else
   paste0(paste(ns[-length(ns)], collapse = ", "), " and ", ns[length(ns)])
 
-# si_ref("fig-input-age")                      -> "fig. S6"
-# si_ref("fig-aoa-m0", "tbl-aoa-m0")           -> "fig. S7 and table S10"
-# si_ref("tbl-cv-depth", "tbl-cv-headline")    -> "tables S3 and S4"
-# si_ref("fig-qc", cap = TRUE)                 -> "Fig. S2"   (sentence-initial)
-si_ref <- function(..., cap = FALSE) {
+# PNAS style for pointers from the main text into the SI:
+# si_ref("fig-input-age")                      -> "*SI Appendix*, Fig. S6"
+# si_ref("fig-aoa-m0", "tbl-aoa-m0")           -> "*SI Appendix*, Fig. S7 and Table S10"
+# si_ref("tbl-cv-depth", "tbl-cv-headline")    -> "*SI Appendix*, Tables S3 and S4"
+si_ref <- function(...) {
   lab <- c(...)
   unknown <- setdiff(lab, names(.si_labels))
   if (length(unknown)) stop("unknown SI label(s): ", paste(unknown, collapse = ", "),
                             " -- check the chunk label in supplemental.qmd")
   f <- unname(.si_labels[lab[startsWith(lab, "fig-")]])
   t <- unname(.si_labels[lab[startsWith(lab, "tbl-")]])
-  parts <- c(if (length(f)) paste0(if (length(f) > 1) "figs. " else "fig. ", .si_series(f)),
-             if (length(t)) paste0(if (length(t) > 1) "tables " else "table ", .si_series(t)))
-  out <- paste(parts, collapse = " and ")
-  if (cap) sub("^(f|t)", "\\U\\1", out, perl = TRUE) else out
+  parts <- c(if (length(f)) paste0(if (length(f) > 1) "Figs. " else "Fig. ", .si_series(f)),
+             if (length(t)) paste0(if (length(t) > 1) "Tables " else "Table ", .si_series(t)))
+  paste0("*SI Appendix*, ", paste(parts, collapse = " and "))
 }

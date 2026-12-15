@@ -53,3 +53,9 @@ paper/si/supplement.pdf
 Rplots.pdf
 **/Rplots.pdf
 .env.local
+
+# --- PNAS template files that Quarto copies next to the .qmd (sources: paper/_extensions/) ---
+/paper/jabbrv*
+/paper/pnas-new.*
+/paper/pnasbriefreport.sty
+/paper/pnasresearcharticle.sty

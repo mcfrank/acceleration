@@ -3,13 +3,23 @@ author:
   - name: Michael C. Frank
     affiliations: 
       - name: Department of Psychology, Stanford University
+        id: a
+    # For submission, fill in and uncomment (PNAS prints both on page 1):
+    # email:
+    # orcid:
+    # attributes:
+    #   corresponding: true
 
 title: Children, but not language models, show accelerating returns in vocabulary growth
 #Children but not language models learn words via accelerating accumulation 
 #Children but not language models learn vocabulary via accelerating accumulation
 #Efficiency and acceleration in the accumulation of children’s early vocabulary
 title-short: Accelerating accumulator models
-keywords: Early word learning; Bayesian data analysis; Large language models
+keywords: [Early word learning, Bayesian data analysis, Large language models]
+# Page-1 boxes. Each prints once it is filled in and uncommented.
+# significance: |            # 120 words maximum
+# author_contributions:
+# conflict_of_interest:
 abstract: |
   \noindent Children learn hundreds of words over the first years of their lives, in a process that begins slowly but quickly picks up speed. Prior models describe vocabulary growth as evidence accumulation over time. Here we show that the process is best characterized as *accelerating* accumulation: children learn more from each additional unit of linguistic experience than they did from the one before. In contrast to children, language models -- even those trained on child-directed speech -- do not accelerate. Instead, they show constant proportional returns on new data, consistent with scaling laws. Children learn using many orders of magnitude less training data than language models; their increasingly efficient use of their learning input is a candidate explanation. 
   
@@ -17,45 +27,41 @@ bibliography: standard_model.bib
 # Dataset citations appear as plain text in Table 1 (kable can't render
 # [@key] markers); list their bib keys here so they still appear in the
 # References. Add @marchman / @smith dataset keys once they exist in the bib.
-csl: nature.csl
+csl: pnas.csl               # docx only; the PDF uses the template's own pnas-new.bst
+filters:
+  - cite_names.lua          # "Following @feng2024" prints as "Following Feng et al. (12)"
+crossref:
+  fig-title: "Fig."
+  fig-prefix: "Fig."
 format:
-  # Two targets from one source: the PDF (SI folded in) is what we render for internal
-  # review, and `quarto render --to docx` produces a Word file for portals that ask for
-  # one. The supplement is built separately -- see paper/si/.
+  # `quarto render --to pnas-pdf` gives the PNAS two-column PDF; `--to docx` gives a Word
+  # file for portals that ask for one. The supplement is built separately (paper/si/):
+  # its landscape tables do not fit a two-column page, and PNAS takes it as its own PDF.
   docx:
     fig-dpi: 300
-    fig-width: 7.24     # 18.4 cm full-page figure width
-  pdf:
-    documentclass: article
-    geometry: margin=1in
-    fontsize: 11pt
-    linestretch: 1.05
-    colorlinks: true
+    fig-width: 7.0      # 17.8 cm, PNAS two-column figure width
+  pnas-pdf:
+    pdf-engine: pdflatex
+    cite-method: natbib
+    biblio-style: pnas-new
+    indent: true
     keep-tex: true
-    # Pin figures where they appear in the source instead of letting LaTeX float
-    # them to a later page. Needs BOTH halves: fig-pos puts [H] on every figure,
-    # and the float package below is what defines [H].
-    fig-pos: 'H'
-    # pdflscape: needed by kableExtra::landscape() (Table 1). Declared
-    # explicitly because kableExtra's automatic dependency injection is
-    # unreliable in Quarto (dropped on cached-chunk replay), which makes
-    # the compile fail with "Environment landscape undefined."
-    # float: defines the [H] specifier used by fig-pos above and by the tables'
-    # kableExtra latex_options = "HOLD_position". The capitals matter: the
-    # lowercase spelling of that option only emits [!h], which still permits
-    # floating, whereas the uppercase one emits a true [H].
+    fontsize: 9pt
+    classoption: [twocolumn, twoside]
+    fig-env: "figure*"  # both columns
+    fig-pos: "t"
     include-in-header:
       text: |
-        \usepackage{pdflscape}
-        \usepackage{float}
-        % Tables need this as well as the kableExtra option. When a chunk has a
-        % tbl-cap, Quarto emits its OWN \begin{table} wrapper around the kable
-        % output and kableExtra's placement is discarded, so the float came out
-        % with no specifier at all (i.e. default [tbp], free to drift).
-        % \floatplacement sets the default for every table float regardless of
-        % who emits it. Long tables rendered as `longtable` are unaffected,
-        % since longtable is not a float.
-        \floatplacement{table}{H}
+        \setboolean{displaywatermark}{false}
+        % Let a tall two-column figure share a page with text instead of drifting to the end.
+        \renewcommand{\dbltopfraction}{0.85}
+        \renewcommand{\textfraction}{0.1}
+    # PNAS sets page 1 as one wide column beside the significance box. \firstpage[L]{P}
+    # says where that ends: at line L of paragraph P (headings count as paragraphs).
+    # Reset both numbers whenever the text on page 1 changes.
+    include-before-body:
+      text: |
+        \firstpage[7]{6}
 ---
 
 ```{r setup, include=FALSE}
@@ -109,7 +115,7 @@ Estimates of acceleration were high for all datasets, robustly rejecting the pur
 Variability is a ubiquitous feature of early language [@frank2021;@kidd2020]. The between-child standard deviation in acceleration ($\sigma_b$) ranged from `r sb_lo` to `r sb_hi` across the five samples; the fitted population distribution placed `r pct_gt1`% of children above the pure-accumulator value of $\kappa = 1$. Although the population fits showed substantial slope variation, typical CDI series are too sparse to predict individual children’s acceleration reliably beyond the population mean (`r si_ref("tbl-cv-depth", "tbl-cv-headline", "fig-blup-hist", "tbl-ranef")`). Nevertheless, the addition of a population acceleration parameter improved individual trajectory prediction in `r round(si_cvh$pct_child_better[5], 1)`% of children when five or more prior CDIs were available.
 <!-- At a population level, the distribution across children appeared unimodal in all samples, but the increasing spread of children's trajectories with age was especially noticeable for low-vocabulary older children [who may be classified as "late talkers"; @fernald2012; @rescorla2011; @pinstock2026;@singletary2025] (SI: ). -->
 
-```{r fig-schematic, fig.width=7.5, fig.height=7.6}
+```{r fig-schematic, fig.width=7, fig.height=6.3}
 #| label: fig-schematic
 #| fig-cap: "**The accelerating accumulator provides a psychometric model of vocabulary growth, describing children's vocabulary growth across datasets and languages.** (A) Model predictions in latent-ability ($\\theta$) space and, projected through the logistic item response model, in words-produced (CDI) space. Both pure accumulator ($\\kappa = 1$, dashed) and accelerating accumulator predictions are plotted. Greater efficiency ($\\xi$) lifts the curve's level, while greater acceleration ($\\kappa$) fans it open. (B) Individual children's observed trajectories (gray) for each of the five longitudinal datasets, with quantiles computed across the per-child parameters of the fitted models (colored percentile bands for M2 and M3; black lines for M0 and M1, which do not vary across individuals)."
 
@@ -144,19 +150,21 @@ panelB <- function(i, ylab, ylim = NULL) {
   qsel <- levels(fig1_fan$conceptual$quantity)[i]
   d <- dplyr::filter(fig1_fan$conceptual, quantity == .env$qsel) |>
     dplyr::mutate(quantity = factor(STRIP_B[i], levels = STRIP_B[i]))
+  gap <- 0.1 * diff(range(d$value))
+  lab <- dplyr::filter(fig1_fan$conceptual_lab, quantity == .env$qsel) |>
+    dplyr::arrange(dplyr::desc(value)) |>
+    dplyr::mutate(quantity = factor(STRIP_B[i], levels = STRIP_B[i]),
+                  ylab = Reduce(function(above, v) min(v, above - gap), value, accumulate = TRUE))
   ggplot(d, aes(age, value, color = scenario, linetype = kind, group = scenario)) +
     (if (is.null(ylim)) NULL else
        geom_blank(data = data.frame(age = 9, value = ylim),
                   aes(age, value), inherit.aes = FALSE)) +
     geom_line(linewidth = 0.8) +
-    ## Both panels are labelled again now that they are ~3.6in wide; at 1.4in the
-    ## accelerating curves' end labels collided in words-produced space.
-    (ggrepel::geom_text_repel(
-      data = dplyr::filter(fig1_fan$conceptual_lab, quantity == .env$qsel) |>
-              dplyr::mutate(quantity = factor(STRIP_B[i], levels = STRIP_B[i])),
-      aes(label = scenario),
-      size = 2.7, hjust = 0, direction = "y", nudge_x = 0.8,
-      segment.size = 0.2, xlim = c(36, NA), box.padding = 0.3, min.segment.length = 0)) +
+    ## Curve-end labels at fixed positions, at least 10% of the y-range apart: ggrepel
+    ## overlapped them at print size.
+    geom_segment(data = lab, aes(x = 36.2, xend = 37.4, y = value, yend = ylab),
+                 linewidth = 0.2, linetype = "solid") +
+    geom_text(data = lab, aes(x = 37.8, y = ylab, label = scenario), size = 2.5, hjust = 0) +
     facet_wrap(~ quantity) +
     scale_color_manual(values = col_scn, guide = "none") +
     scale_linetype_manual(values = lty_scn, guide = "none") +
@@ -165,8 +173,8 @@ panelB <- function(i, ylab, ylim = NULL) {
     scale_x_continuous(breaks = c(12, 24, 36)) +
     coord_cartesian(xlim = c(8, 49), clip = "off") +
     labs(x = "Age (Months)", y = ylab) +
-    theme_minimal(base_size = 11) +
-    theme(strip.text = element_text(face = "bold", size = 11),
+    theme_minimal(base_size = 9) +
+    theme(strip.text = element_text(face = "bold", size = 9.5),
           panel.grid.minor = element_blank(),
           plot.margin = margin(16, 10, 4, 6))
 }
@@ -230,15 +238,15 @@ pC <- ggplot() +
   guides(color    = guide_legend(order = 1, reverse = TRUE,
                                  override.aes = list(linewidth = 1.1, linetype = "solid")),
          linetype = guide_legend(order = 2, override.aes = list(colour = "black", linewidth = 0.6))) +
-  theme_minimal(base_size = 11) +
-  theme(strip.text = element_text(face = "bold", size = 11),
+  theme_minimal(base_size = 9) +
+  theme(strip.text = element_text(face = "bold", size = 9.5),
         panel.grid.minor = element_blank(), panel.spacing = unit(1, "lines"),
         plot.margin = margin(16, 8, 4, 6),
         legend.position = c(0.685, 0.245), legend.justification = c(0, 0.5),
         legend.box = "vertical", legend.box.just = "left",
         legend.spacing.y = unit(2, "pt"), legend.margin = margin(1, 1, 1, 1),
-        legend.key.width = unit(20, "pt"), legend.key.height = unit(11, "pt"),
-        legend.title = element_text(size = 9.5), legend.text = element_text(size = 8.4),
+        legend.key.width = unit(20, "pt"), legend.key.height = unit(9.5, "pt"),
+        legend.title = element_text(size = 8.5), legend.text = element_text(size = 7.5),
         legend.background = element_rect(fill = "white", color = NA))
 
 ## The plate/graphical-model block that used to occupy the top-left has been REMOVED per
@@ -251,13 +259,13 @@ pC <- ggplot() +
 ##
 ## compose: [A A] over [B B B] -- the two conceptual panels now span the full row, so each
 ## is ~3.6in rather than ~1.4in.
-cowplot::plot_grid(pB, pC, ncol = 1, rel_heights = c(1, 1.65),
-                   labels = c("A", "B"), label_size = 13, vjust = 1.1)
+cowplot::plot_grid(pB, pC, ncol = 1, rel_heights = c(1, 1.5),
+                   labels = c("A", "B"), label_size = 12, vjust = 1.1)
 ```
 
 # Accelerating accumulation implies less exposure is needed for later-acquired words
 
-```{r fig-efficiency, fig.width=7.5, fig.height=6}
+```{r fig-efficiency, fig.width=7, fig.height=4.8}
 #| label: fig-efficiency
 #| fig-cap: "**Under the accelerating accumulator model, the number of exposures needed to learn a word decreases with age.** Plots show estimated cumulative exposures to a word, plotted by the age at which 50% of the children in our three English-language datasets were estimated to produce the word. Subplots show different word classes, and solid and dashed lines show simple linear fits from the accelerating (M3) and pure accumulator (M0) models, respectively; gray dots show the full distribution of words across all word classes."
 
@@ -316,10 +324,10 @@ acq_panel <- function(d, x, fit_lab) {
                                      "Pure accumulator (M0)" = "dashed"),
                           name = NULL) +
     guides(linetype = guide_legend(override.aes = list(colour = "black", fill = NA))) +
-    theme_minimal(base_size = 10) +
+    theme_minimal(base_size = 9) +
     theme(legend.position = "bottom", legend.margin = margin(0, 0, 0, 0),
           panel.grid.minor = element_blank(), plot.margin = margin(12, 6, 2, 4),
-          strip.text = element_text(face = "bold", size = 9.5))
+          strip.text = element_text(face = "bold", size = 9))
 }
 ## Dashed lines are the FITTED PURE ACCUMULATOR (M0), from the same counterfactual the SI
 ## reports (fig2$m0_lines, built in paper/build_cache_short.R from si_fig2_m0.rds). They are
@@ -333,7 +341,7 @@ pB <- acq_panel(lm_d, "D_50", "Language models") +
   scale_x_log10(breaks = c(1e6, 3e6, 1e7), labels = c("1M", "3M", "10M")) +
   labs(x = "Training words when the word's surprisal first drops below 6 nats", y = "Language models:\nexposures at acquisition") +
   guides(linetype = "none")
-cowplot::plot_grid(pA, pB, ncol = 1, rel_heights = c(1.1, 1), labels = c("A", "B"), label_size = 13)
+cowplot::plot_grid(pA, pB, ncol = 1, rel_heights = c(1.1, 1), labels = c("A", "B"), label_size = 12)
 ```
 
 The accelerating accumulator model captures a salient fact about language acquisition: the number of exposures necessary to learn a word decreases dramatically over childhood. A toddler may have heard a word like "book" thousands of times before they say it; a few years later a preschooler may hear "ibex" a handful of times on a trip to the zoo and repeat it the next day. 
@@ -344,14 +352,12 @@ To quantify this phenomenon, we computed each word's age of acquisition (AoA) fr
 
 # Language models do not accelerate
 
-```{r fig-llm-acceleration, fig.width=7.5, fig.height=7.2}
+```{r fig-llm-acceleration, fig.width=7, fig.height=5.6}
 #| label: fig-llm-acceleration
 #| fig-cap: "**Language models (LMs) show no acceleration in their vocabulary growth.**  (A) Density of the acceleration exponent $\\kappa$ for both children (per child, English and Norwegian) and LMs (by word). (B) Variation in acceleration (kappa) across children and LMs. Numbers show coefficients of variation and 95% CIs. (C) Proportional return on training (the ratio of decrease in loss to excess loss) for both children and LMs. Blue lines show LM trajectories; red lines show children's fitted model trajectories from M3. Three children are highlighted in dark red with horizontal uncertainty bands indicating +/- 1 SD in calibration of their input. Logistic acquisition alone can produce some increase in proportional return due to ceiling effects;  these asymptote at 1 (gray dashed line)."
-## LAYOUT/FONT SIZING. out.width="100%" scales every figure to the 6.5in text width, so
-## the on-page font size is base_size * 6.5/fig.width. At the old fig.width=14 that made
-## base_size 11 render at 5.1pt. Dropping to 7.5 (scale 0.87) puts base_size 11 at ~9.5pt
-## and inline annotations at ~9pt once their sizes are bumped to match (geom_text size is
-## in mm: rendered_pt = size * 2.845 * 0.87, so size 3.6 ~ 9pt).
+## LAYOUT/FONT SIZING. All three figures are drawn at PNAS's full two-column width, 17.8 cm
+## (fig.width = 7), and are not rescaled, so sizes here are the printed sizes. PNAS wants
+## 6-12 pt. (geom_text size is in mm: pt = size * 2.845, so size 3 is 8.5 pt.)
 ## (A) kappa densities, (B) proportional return. The learner-variability panel that used to
 ## be B moved to the SI (fig-variability) in 2026-12: seed-to-seed spread is not comparable
 ## to child-to-child spread.
@@ -377,14 +383,14 @@ slope_pal <- c("Children (English)"="#D55E00","Children (Norwegian)"="#E69F00",
 pA <- ggplot(sl, aes(slope_natural, fill=group, colour=group)) +
   geom_density(alpha=0.32, linewidth=0.5) +
   geom_vline(xintercept=1, linetype="dashed", colour="grey55", linewidth=0.4) +
-  annotate("text", x=1.6, y=0.92, hjust=0, vjust=1, size=3.6, colour="grey45",
+  annotate("text", x=1.6, y=0.92, hjust=0, vjust=1, size=3, colour="grey45",
            label="kappa = 1\nunit accumulator") +
   scale_fill_manual(values=slope_pal, name=NULL) + scale_colour_manual(values=slope_pal, name=NULL) +
   coord_cartesian(xlim=c(0,22)) +
   labs(subtitle="Acceleration: children vs. LMs",
        x="kappa: slope on log(experience)", y="density") +
-  theme_minimal(base_size=11) +
-  theme(legend.position=c(0.66,0.62), legend.text=element_text(size=8.5), legend.key.height=unit(11,"pt"),
+  theme_minimal(base_size=9) +
+  theme(legend.position=c(0.66,0.62), legend.text=element_text(size=7.5), legend.key.height=unit(11,"pt"),
         legend.background=element_rect(fill="white",colour=NA), plot.subtitle=element_text(face="bold"))
 
 ## Panel B: fractional return gamma = return / excess loss, at matched absolute input.
@@ -400,18 +406,18 @@ pB <- ggplot() +
   geom_ribbon(data=f3$child_ex, aes(y=gamma, xmin=lo, xmax=hi, group=ckey),
               fill=col_ex, alpha=0.15, orientation="y") +
   geom_line(data=f3$child_ex, aes(tokens, gamma, group=ckey), colour=col_ex, linewidth=0.85) +
-  ggrepel::geom_text_repel(data=ex_lab, aes(tokens, gamma, label=lab), colour=col_ex, size=3.4,
+  ggrepel::geom_text_repel(data=ex_lab, aes(tokens, gamma, label=lab), colour=col_ex, size=3,
                            nudge_x=0.12, direction="y", segment.size=0.2, min.segment.length=0) +
-  annotate("text", x=3.3e6, y=0.60, hjust=0, size=3.5, colour=col_lm, fontface="italic", label="LMs (10 seeds)") +
-  annotate("text", x=3.3e6, y=1.22, hjust=0, size=3.2, colour="grey45", label="unit accumulator ceiling") +
-  annotate("text", x=3.3e6, y=16, hjust=0, size=3.5, colour=col_child, fontface="italic",
+  annotate("text", x=3.3e6, y=0.60, hjust=0, size=3, colour=col_lm, fontface="italic", label="LMs (10 seeds)") +
+  annotate("text", x=3.3e6, y=1.22, hjust=0, size=2.5, colour="grey45", label="unit accumulator ceiling") +
+  annotate("text", x=3.3e6, y=16, hjust=0, size=3, colour=col_child, fontface="italic",
            label=sprintf("all children (n=%d);\n3 exemplars ± input SD", n_child)) +
   scale_x_log10(breaks=c(3e6,5e6,1e7,2.4e7), labels=c("3M","5M","10M","24M")) +
   scale_y_log10(breaks=c(0.2,0.3,0.5,1,2,5,10,20)) +
   coord_cartesian(xlim=c(3e6,2.6e7), ylim=c(0.2,25)) +
   labs(subtitle="Proportional return across cumulative input",
        x="cumulative word tokens of input", y="proportional return  γ") +
-  theme_minimal(base_size=11) +
+  theme_minimal(base_size=9) +
   theme(plot.subtitle=element_text(face="bold"), panel.grid.minor=element_blank())
 
 ## Fractional return is the paper's most original child-LM comparison, so it gets the larger
@@ -451,6 +457,69 @@ The accelerating accumulator is a parsimonious description of variation in child
 
 In sum, our study identifies acceleration in learning from experience as a fundamental difference between children and LMs. Characterizing the nature of children's accelerating returns and understanding the circumstances under which it can arise in artificial systems should thus be a focus for future investigation.
 
+# Materials and Methods
+
+## Vocabulary data 
+
+All longitudinal datasets with three or more observations per child were included. English (Thal) data are from @thal2013, Norwegian is from @simonsen2014, and Japanese is from @hagihara2023; English (Marchman) and English (Smith) are unpublished datasets available through Wordbank [@frank2017]. We applied a quality filter to exclude administrations that showed either decreases of more than 25% of productive vocabulary or increases that exceeded 40% of total vocabulary per month. This excluded `r n_excl` children in total (`r pct_excl`%), nearly all from the English (Marchman) dataset (`r qc_mar`%; Norwegian `r qc_nor`%, none from the others).
+
+## Bayesian models
+
+Using Stan [@stancite], Bayesian models were fit separately to each dataset per the specification described in the text. The model was parameterized to capture individual children's variation from the population mean such that $\xi_i = \mu_\xi + a_i$ and $\kappa_i = \mu_\kappa + b_i$, where $(a_i, b_i) \sim \mathrm{MVN}(\mathbf 0, \Sigma)$. To facilitate interpretation of the accumulator mechanism, we included the constant $\log H = \log(365) \approx 5.90$ (waking hours/month) and the anchor age $a_0 = 18$ months (so $\log(t/a_0)=0$ at 18 months).
+
+We chose weakly informative priors throughout, including on the efficiency and acceleration parameters $\mu_\xi \sim \mathcal N(-6,\ 5)$ and $\mu_\kappa \sim 1 +  \mathcal N(0,\ 5)$ (centered around the pure accumulator model) as well as the individual child standard deviations $\sigma_a \sim \mathrm{Half\text{-}Normal}(0,\ 3)$ and 
+$\sigma_b \sim \mathrm{Half\text{-}Normal}(0,\ 5)$ and the item difficulties $\tau_\delta \sim \mathrm{Half\text{-}Normal}(0,\ 5)$. We also chose a prior that mildly regularized the correlations between $a_i$ and $b_i$ ($\mathbf L \sim \mathrm{LKJ}(2)$).
+
+All models were fit using cmdstanr, with four independent chains of
+1,000 warmup and 1,000 sampling iterations each (4,000 post-warmup draws) and a target acceptance rate of 0.9. The primary series of models was additionally refit using 2,000 warmup and 8,000 sampling iterations. We assessed convergence using rank-normalized split-$\hat{R}$ and bulk effective sample size. For parameters we interpret (primarily $\kappa$, $\sigma_a$, $\sigma_b$), we required $\hat{R} < 1.01$ and bulk ESS above 400.
+
+
+## Learning efficiency
+
+Age of acquisition for each word was computed based on the weighted average of word difficulties $\delta_j$ from the three fitted M3 models for English. For the population level of $\xi$ and $\kappa$, we computed the earliest age at which there was at least a .5 probability of producing the word. Average exposures per month to each word were computed as $N_j = R \cdot t_{50}(j) \cdot p_j$, where $R$ is the rate of input (words/month), $t_{50}(j)$ is the word-level age of acquisition computed above, and $p_j$ is the word's corpus probability. We used average input estimates derived from @sperry2019 and @hart1995 for our estimate of $R$ (see SI: Input Estimation), and computed $p_j$ from empirical word frequencies in all North American English corpora in childes-db release 2021.1. 
+
+## Language model training
+
+Following @feng2024, we fit randomly-initialized \texttt{GPT-2-small} (124M parameters) models, using the 24M-word (~47M-token) preparation of English-language CHILDES data from that study. Consistent with the previous work, we included children's own utterances in the training data. Children do in fact hear their own speech; more importantly, removing one side of every interaction would create disjoint, unnatural training data. We also fit models to the 2nd BabyLM challenge dataset (downloaded from [osf.io/ad7qg](osf.io/ad7qg), with CHILDES data removed) [@hu2024] and the ClimbMix dataset (available at [https://huggingface.co/datasets/karpathy/climbmix-400b-shuffle](https://huggingface.co/datasets/karpathy/climbmix-400b-shuffle)) [@diao2025]. We constructed three disjoint subsets of 24M words from each.
+
+For comparability, all data were tokenized using a standard BPE tokenizer trained on the full CHILDES dataset (all 24M). Surprisal was computed as the mean per-word negative log likelihood over ~50 held-out validation contexts (last 128 tokens each) for the 609 CDI words that were used in @chang2022 and that appeared in the training data with sufficient frequency in the CHILDES held-out contexts. Surprisal values for sigmoid fits were read out from the epoch with the lowest validation loss.
+
+For the computation of surprisal across training runs ("training"), we trained models using 3 random seeds on the full dataset. For the computation across different dataset sizes ("development"), the data were segmented into 18 nested datasets ranging in size from .5M to the full 24M. We then chose 10 random seed values and trained 10 models on each dataset for a total of 180 models. For the computation of variability across model runs ("composition"), we ran 8 random seed values across 12 nested dataset sizes for three disjoint subsets of both BabyLM and ClimbMix, resulting in 8 (seeds) x 12 (sizes) x 3 (subsets) x 2 (datasets) = 576 distinct models.
+
+Training models were trained for a total of 20 epochs; development and composition models were trained with up to 40 epochs and early stopping. All models were trained with sequence length 1024 and batch size 8, using AdamW for optimization and learning rate of 1e-4 with a linear decay, no warmup, weight decay of 0, and no in-epoch shuffling. Training was performed on NVIDIA A40 GPUs.
+
+## Proportional Return on Input
+
+Proportional return on input was computed for models based on mean surprisal $L(D)$ of the CDI words after training on
+$D$ word tokens of input. This follows the form from @hoffmann2022 of $L(D) = E + B\,D^{-\beta}$, with $E$ the irreducible entropy floor and $B, \beta$ fit across budgets (here $E \approx 2.94$ nats, $B \approx 312$, $\beta \approx 0.32$,
+$R^2 = 0.998$). The excess loss $L(D) - E = B\,D^{-\beta}$ is the reducible
+part that training removes; it falls as a power law of slope $-\beta$. Marginal return is the loss removed per $e$-fold of data, 
+
+$$R(D) = -\frac{\mathrm{d}L}{\mathrm{d}\ln D} = \beta\,\big(L(D) - E\big),$$
+
+\noindent obtained by differentiating the scaling law. We compute the ratio of this quantity to the excess loss, obtaining the proportional return: the share of the remaining reducible loss removed
+per $e$-fold, $\gamma_{\text{LM}}(D) = \frac{R(D)}{L(D) - E} = \beta.$
+For a power law, this is constant: $\gamma_{\text{LM}} = \beta \approx 0.32$
+at every budget, recapitulating the scaling law.
+
+We can compute the same quantity for children. We define a vocabulary production
+loss, $L_i(t) = \operatorname{mean}_j[-\log p_{ij}(t)]$, whose floor is zero
+(a known word is produced, $p \to 1$). Its marginal return is
+$R_i(t) = -\mathrm{d}L_i/\mathrm{d}\log t = \kappa_i\,\operatorname{mean}_j(1 - p_{ij})$,
+so the proportional return is
+$$\gamma_i(t) = \frac{R_i(t)}{L_i(t)}
+ = \kappa_i\,\frac{\operatorname{mean}_j(1 - p_{ij})}{\operatorname{mean}_j(-\log p_{ij})},$$
+which rises toward the child's own $\kappa_i$ as the vocabulary saturates.
+
+## Computing Acceleration in LMs
+
+To compare acceleration in LMs and children, we link the $\kappa$ parameter from our accelerating accumulator model to the word-by-word learning performance of LMs. We first focus on the slope for individual words rather than individual children. Starting with the M3, differentiating $\eta_{ij}(t)$ (the logit for the probability of producing a particular word) with respect to $\log t$ gives $\kappa_i$:
+the logit-probability that a child produces a word rises linearly in
+log-age with slope equal to the child's scaling exponent. Thus, the per-child
+sigmoid slope *is* $\kappa_i$, by construction.
+
+Next, to estimate the slope of acquisition of individual words, @chang2022 compute surprisal for each word across LM training checkpoints and then fit a four-parameter logistic, $s_w(x) = \ell_w + (u_w-\ell_w)/(1+\exp((x-m_w)/\mathrm{scale}_w))$, in $x = \log_{10}$ training data. Let $p_w = (s_w-\ell_w)/(u_w-\ell_w)$ be the fraction of that word's surprisal reduction still outstanding. The LM slope is therefore $d\,\mathrm{logit}(p_w)/d\ln D = 1/(\mathrm{scale}_w \ln 10)$ — a logit per unit of natural-log input. That is the same as  $\kappa_i$ for children, where the logit probability of producing a word rises in log-age with slope $\kappa_i$ and the outstanding fraction is $1-P(\text{produce})$. 
+
 # Acknowledgments
 
 **Funding**: Computing for this project was performed on the Sherlock and Marlowe clusters. We would like to thank Stanford University and Stanford Research Computing for providing computational resources and support that contributed to these research results. Funds for computational experiments were also provided by a gift from Meta to support research on children's home language environment. **Author contributions**: M.C.F designed and performed all research and wrote the paper. Claude Code (with Opus 4.6 -- 5.5 and Fable 5 -- 5.2) was used for code generation, visualization, and simulation infrastructure. **Competing interests**: The author declares no competing interests. **Data, code, and materials availability**: Reproducible code for this paper is available at <https://github.com/mcfrank/acceleration>. All model fits are archived at <https://redivis.com/datasets/datapages.acceleration:a1c7>. Data were retrieved from Wordbank using the `wordbankr` package [@frank2017] and CHILDES using the\ `childesr` package [@sanchez2019]. All trained LMs are available at <https://huggingface.co/mcxfrank/childes-gpt2-ladder> and <https://huggingface.co/mcxfrank/gpt2-composition-control>.
@@ -465,17 +534,3 @@ In sum, our study identifies acceleration in learning from experience as a funda
 
 
 <!-- ::: -->
-
-```{=latex}
-\newpage
-\begin{center}
-{\LARGE\bfseries Supplemental Information}
-\end{center}
-```
-
-::: {.content-visible when-format="pdf"}
-<!-- The SI is folded into the PDF for internal review but submitted as a separate
-     file, so it is excluded from the docx render. paper/si/supplement.qmd builds the
-     standalone SI PDF from the same source, so there is one copy of the SI, not two. -->
-{{< include supplemental.qmd >}}
-:::
