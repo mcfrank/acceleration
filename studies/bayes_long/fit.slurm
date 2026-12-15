@@ -19,19 +19,24 @@
 #               owner submits. Good for the fast, low-stakes rest of a burst.
 #   -p normal   shared fairshare-gated pool (default below). Wide bursts.
 #
-# Fit one (dataset, model) of the bayes_long ladder on Sherlock.
-# Usage: sbatch --job-name=blong_<slug>_<model> studies/bayes_long/fit.slurm <slug> <model>
+# Fit one dataset with one or more models of the bayes_long ladder on Sherlock.
+# Usage: sbatch --job-name=blong_<slug>_<model> studies/bayes_long/fit.slurm <slug> <model> [model ...]
+# Several models run in turn, so short fits can share one job. RUN_DIR sets the checkout
+# or staged copy to run from (default: ~/standard_model_2).
 # Full sweep (owner node for the long pole, owners for the fast rest):
 #   for s in japanese thal smith marchman norwegian; do for m in m0 m1 m2 m3; do
 #     sbatch --job-name=blong_${s}_${m} studies/bayes_long/fit.slurm $s $m; done; done
 set -euo pipefail
-SLUG="$1"; MODEL="$2"
-cd "$HOME/standard_model_2"
+SLUG="$1"; shift
+cd "${RUN_DIR:-$HOME/standard_model_2}"
 ml R
 # 4 parallel chains x 8 threads/chain = 32 cores (reduce_sum within-chain threading)
 # defaults; each overridable via sbatch --export=ALL,VAR=val (do NOT hardcode-clobber)
 export STAN_CHAINS="${STAN_CHAINS:-4}" STAN_WARMUP="${STAN_WARMUP:-1000}" STAN_ITER="${STAN_ITER:-1000}" STAN_ADAPT_DELTA="${STAN_ADAPT_DELTA:-0.9}"
 export STAN_THREADS="${STAN_THREADS:-8}"   # override via sbatch --export=ALL,STAN_THREADS=N (match --cpus-per-task)
-echo "===== job $SLURM_JOB_ID  $SLUG/$MODEL  host $(hostname)  start $(date) ====="
-Rscript studies/bayes_long/01_fit.R "$SLUG" "$MODEL"
-echo "===== end $(date) ====="
+export TMPDIR="${L_SCRATCH_JOB:-${TMPDIR:-/tmp}}"   # sampler CSVs go to node-local disk
+for MODEL in "$@"; do
+  echo "===== job $SLURM_JOB_ID  $SLUG/$MODEL  host $(hostname)  start $(date) ====="
+  Rscript studies/bayes_long/01_fit.R "$SLUG" "$MODEL"
+  echo "===== end $SLUG/$MODEL $(date) ====="
+done

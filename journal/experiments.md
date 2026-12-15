@@ -2819,3 +2819,46 @@ interaction is real (p = .007; nouns −0.093, action −0.060, function −0.05
 excluding M0). Shipped faceted with per-class CI ribbons (se = TRUE), black dashed M0
 matching Fig 1's ink, Tol-muted palette (Fig 1B owns the Okabe-Ito slots; worst-case ΔE
 to that ramp 0.0 → 13.0 at unchanged within-palette separability).
+
+## 🔴 A9. Child key merges different children in Marchman and Norwegian (2026-12-15)
+
+*Logged by Claude Fable 5.2.* Found while drawing comprehension spaghetti plots
+(`studies/bayes_long/12_comprehension_spaghetti.R`). **Corrects §40 and §41(b).**
+
+§40 changed the child key to `dataset_name` + `study_internal_id` to recover WG–WS links.
+"Marchman" pools several studies, and "Kristoffersen" (Norwegian) pools a cross-sectional and a
+longitudinal sample; each numbers its children separately. The key therefore joined different
+children. Evidence: across the false links, sex, birth order and education agree at chance, and
+age-adjusted vocabulary is uncorrelated (Marchman Norming2 WG–WS r = −.03, n = 1,765).
+
+| fitted 3+ sample | children | merge 2+ real children |
+|---|---|---|
+| Thal, Smith, Japanese | 639, 152, 96 | 0 |
+| Marchman | 162 | 59 (36%) |
+| Norwegian | 792 | 141 (18%) |
+
+Per-child κ in the existing M3 fits: Marchman merged 7.5 median, SD 9.7; correctly linked 11.3,
+SD 3.4. Norwegian merged 12.1, correctly linked 12.7. So Marchman's large σ_b, read in §41(d) as
+structural, may be partly this error. Not refitted yet.
+
+The "tent-shaped" Marchman children, read in §41(b) as comprehension keyed as production, are
+mostly these merges: with the corrected key no Marchman child with 2+ WG forms is flagged.
+
+`studies/bayes_long/child_key.R` holds the corrected key and its evidence, and
+`00_prepare_bundles.R` now uses it, pinned to Wordbank v2.0. With the old key, v2.0 reproduces the
+fitted `_a3` Marchman and Norwegian data exactly, so the key is the only change. Later releases add
+Marchman_TL2 and TL3 (TL2: 28 falls of more than 25% in 322 pairs; 4 children with conflicting sex).
+
+| sample | children | forms | children excluded by the filter |
+|---|---|---|---|
+| Marchman 3+ | 162 → 103 | 499 → 322 | 32 of 194 → 1 of 104 |
+| Norwegian 3+ | 792 → 774 | 4,770 → 4,643 | 4 of 796 → 1 of 775 |
+| Marchman 2+ | 2,136 → 353 | 4,447 → 822 | 58 of 2,194 → 1 of 354 |
+| Norwegian 2+ | 1,630 → 1,606 | 6,446 → 6,307 | 4 of 1,634 → 3 of 1,609 |
+
+Thal, Smith and Japanese data are identical in all five variants (2+, 3+, and the three filter
+settings). Figures: `production_spaghetti_keyfix_{3plus,2plus}.png`
+(`13_production_spaghetti_keyfix.R`). **Nothing is refitted: `fits/bayes_long/` still holds the
+old-key bundles and fits, and running `00_prepare_bundles.R` would overwrite the bundles.**
+Affected items and the refit list are in `paper/REVISION_PLAN.md`. Reported upstream as
+langcog/wordbank#351; 24 language-by-dataset groups in Wordbank v3.4 reuse IDs this way.

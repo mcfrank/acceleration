@@ -31,7 +31,7 @@ knitr::opts_chunk$set(
 
 ## Vocabulary data 
 
-All longitudinal datasets with three or more observations per child were included. English (Thal) data are from @thal2013, Norwegian is from @simonsen2014, and Japanese is from @hagihara2023; English (Marchman) and English (Smith) are unpublished datasets available through Wordbank [@frank2017]. We applied a quality filter to exclude administrations that showed either decreases of more than 25% of productive vocabulary or increases that exceeded 40% of total vocabulary per month. This excluded `r n_excl` children in total (`r pct_excl`%), nearly all from the English (Marchman) dataset (`r qc_mar`%; Norwegian `r qc_nor`%, none from the others) (SI: Data Exclusions).
+All longitudinal datasets with three or more observations per child were included. English (Thal) data are from @thal2013, Norwegian is from @simonsen2014, and Japanese is from @hagihara2023; English (Marchman) and English (Smith) are unpublished datasets available through Wordbank [@frank2017]. We applied a quality filter to exclude administrations that showed either decreases of more than 25% of productive vocabulary or increases that exceeded 40% of total vocabulary per month. This excluded `r n_excl` children in total (`r pct_excl`%), nearly all from the English (Marchman) dataset (`r qc_mar`%; Norwegian `r qc_nor`%, none from the others).
 
 ## Bayesian models
 
@@ -56,7 +56,7 @@ For comparability, all data were tokenized using a standard BPE tokenizer traine
 
 For the computation of surprisal across training runs ("training"), we trained models using 3 random seeds on the full dataset. For the computation across different dataset sizes ("development"), the data were segmented into 18 nested datasets ranging in size from .5M to the full 24M. We then chose 10 random seed values and trained 10 models on each dataset for a total of 180 models. For the computation of variability across model runs ("composition"), we ran 8 random seed values across 12 nested dataset sizes for three disjoint subsets of both BabyLM and ClimbMix, resulting in 8 (seeds) x 12 (sizes) x 3 (subsets) x 2 (datasets) = 576 distinct models.
 
-Models were trained for a total of 20 epochs with sequence length 1024 and batch size 8, using AdamW for optimization and learning rate of 1e-4 with a linear decay, no warmup, weight decay of 0, and no in-epoch shuffling. Training was performed on NVIDIA A40 GPUs.
+Training models were trained for a total of 20 epochs; development and composition models were trained with up to 40 epochs and early stopping. All models were trained with sequence length 1024 and batch size 8, using AdamW for optimization and learning rate of 1e-4 with a linear decay, no warmup, weight decay of 0, and no in-epoch shuffling. Training was performed on NVIDIA A40 GPUs.
 
 ## Proportional Return on Input
 
@@ -83,7 +83,7 @@ which rises toward the child's own $\kappa_i$ as the vocabulary saturates.
 
 ## Computing Acceleration in LMs
 
-To compare acceleration in LMs and children, we link the $\kappa$ parameter from our accelerating accumulator model to the word-by-word learning performance of LMs. We first focus on the slope for individual words rather than individual children. Starting with the M3, differentiating $\eta_{ij}(t)$ (the probability of producing a particular word) with respect to $\log t$ gives $\kappa_i$:
+To compare acceleration in LMs and children, we link the $\kappa$ parameter from our accelerating accumulator model to the word-by-word learning performance of LMs. We first focus on the slope for individual words rather than individual children. Starting with the M3, differentiating $\eta_{ij}(t)$ (the logit for the probability of producing a particular word) with respect to $\log t$ gives $\kappa_i$:
 the logit-probability that a child produces a word rises linearly in
 log-age with slope equal to the child's scaling exponent. Thus, the per-child
 sigmoid slope *is* $\kappa_i$, by construction.
@@ -97,7 +97,7 @@ Next, to estimate the slope of acquisition of individual words, @chang2022 compu
 Our accelerating accumulator model has not been described in the literature in the exact form we use, but it is closely related to other models. Here we describe these models as special cases of our model. We write the latent ability of child $i$ on word $j$ at age $t$ as
 
 $$\eta_{i,j}(t) = \log r_i + \log \alpha_i + \kappa_i \log t - \delta_j,$$
-where $r_i$ and $\alpha_i$ decompose the term $\xi_i$ in our model: $r_i$ is the input rate for the child and $\alpha_i$ is their learning efficiency. Several prior accumulator models can then be seen as special cases in which one or more of these components is fixed:
+where $r_i$ and $\alpha_i$ decompose the term $\xi_i$ in our model: $r_i$ is the input rate for the child and $\alpha_i$ is their learning efficiency (we remove the centering term $a_0$ for simplicity). Several prior accumulator models can then be seen as special cases in which one or more of these components is fixed:
 
 * @mcmurray2007 is a pure accumulator in which $\kappa=1$ and children do not differ from one another ($\sigma_{\alpha}=\sigma_{\kappa}=0$), so both input rate and efficiency reduce to a constant, corresponding to our M0. 
 * @hidaka2013 introduces a model in which ability grows as $t^{D+1}$, creating acceleration. This exponent is exactly our $\kappa$, and this model is equivalent to our M1.
@@ -455,7 +455,7 @@ knitr::kable(qct |> select(setting, rem, kap, sb), format = "latex", booktabs = 
 
 ## Linear vs. Logarithmic Age
 
-We additionally fit M3 variants with linear, rather than logarithmic, growth in acceleration over time. Table -@tbl-loglin shows that the linear model was dispreferred across all five datasets. 
+We additionally fit M3 variants with linear, rather than logarithmic, growth in ability over time. Table -@tbl-loglin shows that the linear model was dispreferred across all five datasets. 
 
 ```{r tbl-loglin}
 #| label: tbl-loglin

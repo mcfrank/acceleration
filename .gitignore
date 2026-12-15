@@ -52,3 +52,4 @@ paper/si/supplement.pdf
 *.swp
 Rplots.pdf
 **/Rplots.pdf
+.env.local

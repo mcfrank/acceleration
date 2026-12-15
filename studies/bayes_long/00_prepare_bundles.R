@@ -1,10 +1,11 @@
 ## 00_prepare_bundles.R -- by-dataset Stan bundles for the bayes_long ladder.
 ##
 ## Corrects two defects in the glmer extraction (studies/glmer_ladder/01_extract_one.R):
-##   1. CHILD KEY = study_internal_id within dataset (NOT wordbank child_id, which
-##      fails to link a child's WG and WS administrations -- silently splitting
-##      cross-form kids into fake single-form kids; cost ~178 NO kids and
-##      Marchman's entire WG arm).
+##   1. CHILD KEY = study_internal_id within ID space (child_key.R). NOT wordbank
+##      child_id, which fails to link some children's WG and WS administrations; and NOT
+##      study_internal_id within dataset_name, used 2026-08 to 2026-12, which merged
+##      different children wherever a dataset pools studies that reuse the same numbers
+##      (journal/experiments.md A9).
 ##   2. ITEM HARMONIZATION by uni_lemma cross-link (option a): a WG item and WS
 ##      item sharing an *unambiguous* uni_lemma are the same latent item; else
 ##      keep form-specific by item_definition. (Handles in/inside -> inside/in.)
@@ -17,6 +18,10 @@
 suppressPackageStartupMessages({
   library(wordbankr); library(dplyr); library(tidyr); library(here)
 })
+
+source(here("studies","bayes_long","child_key.R"))
+## Pinned so a rebuild gives the same sample. Later releases add two Marchman studies.
+WB_VERSION <- "v2.0"
 
 UNITS <- tibble::tribble(
   ~slug,       ~language,             ~dataset,
@@ -58,14 +63,14 @@ want <- if (length(args)) args else UNITS$slug
 ## ---- pull one language's admin + production item data (data_id-keyed) ----
 pull_language <- function(language) {
   cat(sprintf("\n=== pulling %s ===\n", language))
-  ad <- get_administration_data(language, include_study_internal_id=TRUE) |>
+  ad <- get_administration_data(language, include_study_internal_id=TRUE, version=WB_VERSION) |>
     filter(!grepl("Bilingual", dataset_origin_name, ignore.case=TRUE),
            !(dataset_name %in% EXCLUDE_DATASETS),
            form %in% FORM_KEEP)
   forms <- intersect(FORM_KEEP, unique(ad$form))
   it <- bind_rows(lapply(forms, function(f) {
     cat(sprintf("  items: %s ...\n", f))
-    get_instrument_data(language=language, form=f,
+    get_instrument_data(language=language, form=f, version=WB_VERSION,
                         administration_info=FALSE, item_info=TRUE) |>
       filter(item_kind=="word") |>
       transmute(data_id, item_definition, uni_lemma, form_type,
@@ -74,7 +79,7 @@ pull_language <- function(language) {
   # attach admin-level fields (incl. study_internal_id) by data_id
   it <- it |> inner_join(
     ad |> transmute(data_id, age, dataset_name, study_internal_id,
-                    ckey = paste(dataset_name, study_internal_id, sep="::")),
+                    ckey = paste(id_space(dataset_origin_name), study_internal_id, sep="::")),
     by="data_id")
   list(items=it)
 }
