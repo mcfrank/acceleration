@@ -873,3 +873,59 @@ ggplot(dplyr::bind_rows(cb, ours), aes(slope_natural, colour=arch, fill=arch)) +
         legend.background=element_rect(fill="white", colour=NA))
 ```
 
+```{r fig-variability, fig.width=6.5, fig.height=3.4}
+#| label: fig-variability
+#| fig-cap: ""
+## Moved from main-text Fig 3B (2026-12). Between-learner VARIABILITY in developmental kappa. Each point = one
+## learner: a child (fitted kappa_i) or one LM training run (per-ladder median
+## per-word kappa; CHILDES = 10 seeds, BabyLM / ClimbMix = 3 disjoint subsets x
+## 8 seeds each -- the composition control). CV annotations quantify dispersion.
+## Same warm/cool split as slope_pal. The previous set measured dE 11.1 under simulated
+## deuteranopia -- its worst pair was genuinely confusable -- against 17.6 here.
+vpal <- c("Children (English)"="#D55E00","Children (Norwegian)"="#E69F00",
+          "LMs: CHILDES"="#0072B2","LMs: BabyLM"="#56B4E9","LMs: ClimbMix"="#CC79A7")
+## Use the cached bootstrap CIs (build_cache_short.R) rather than recomputing the bare
+## point estimate: a CV from 8-10 seeds, with both mean and variance estimated from fitted
+## kappa, is unstable, so the interval is the honest summary. Resampled over learners
+## within population.
+## Labels are right-aligned in a gutter beyond every row's data: the children's clouds
+## reach ~55 while the LM rows stop near 3, so the axis is extended to leave clear space
+## on the right. A log axis absorbs the extra decade cheaply, and one shared alignment
+## reads better than five ragged ones.
+lab_cv <- llm_slopes$vary_cv |>
+  mutate(lab = sprintf("%.0f%% [%.0f-%.0f]", cv, cv_lo, cv_hi))
+# CV is computed on ALL learners; the log axis display drops the handful of
+# children whose posterior-median kappa_i is non-positive (8 of 1745).
+ggplot(llm_slopes$vary |> dplyr::filter(kappa > 0),
+             aes(kappa, forcats::fct_rev(population), colour=population)) +
+  geom_jitter(position=position_jitter(height=0.22, seed=1), alpha=0.25, size=0.9) +
+  stat_summary(fun=median, geom="crossbar", width=0.5, linewidth=0.5, colour="grey20") +
+  geom_text(data=lab_cv, aes(x=380, y=forcats::fct_rev(population), label=lab),
+            inherit.aes=FALSE, size=3.0, hjust=1, colour="grey30") +
+  geom_vline(xintercept=1, linetype="dashed", colour="grey55", linewidth=0.4) +
+  scale_x_log10(breaks=c(0.5,1,2,5,10,20,50)) +
+  scale_colour_manual(values=vpal, guide="none") +
+  coord_cartesian(xlim=c(0.4,400)) +
+  labs(subtitle="Variability in acceleration",
+       x="developmental kappa (log scale)", y=NULL) +
+  theme_minimal(base_size=11) +
+  theme(plot.subtitle=element_text(face="bold"), panel.grid.minor=element_blank())
+```
+
+```{r tbl-lm-acquisition}
+#| label: tbl-lm-acquisition
+#| tbl-cap: ""
+## Robustness of Fig 2B, from paper/cache/fig2_lm.rds (studies/llm/lm_acquisition.R, which
+## defines both slopes). Common slope within word class, class intercepts; intervals are
+## 95% bootstrap over words. r and the corrected slope come from split halves of the seeds;
+## the correction removes seed noise, which sits on both axes and pulls the slope toward +1.
+fig2_lm$checks |>
+  dplyr::transmute(set, n, b = sprintf("%+.2f [%+.2f, %+.2f]", b, b_lo, b_hi),
+                   e = sprintf("%+.2f [%+.2f, %+.2f]", e, e_lo, e_hi),
+                   r = ifelse(is.na(r), "", sprintf("%.2f", r)),
+                   e_corr = ifelse(is.na(e_corr), "", sprintf("%+.2f", e_corr))) |>
+  knitr::kable(format = "latex", booktabs = TRUE, escape = FALSE, align = c("l", "r", "r", "r", "r", "r"), linesep = "",
+               col.names = c("Learner and measure", "words", "input $\\sim$ frequency",
+                             "exposures $\\sim$ input", "split-half $r$", "corrected")) |>
+  kableExtra::kable_styling(font_size = 8, latex_options = c("HOLD_position", "scale_down"))
+```

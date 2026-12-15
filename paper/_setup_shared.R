@@ -27,6 +27,7 @@ source(here("paper", "_helpers.R"))
 CACHE <- here("paper", "cache")
 fig1_fan   <- readRDS(file.path(CACHE, "fig1_fan.rds"))        # Fig 1: M0-M3 schematic + per-dataset M3 fan
 fig2       <- readRDS(file.path(CACHE, "fig2_efficiency.rds")) # Fig 2: per-word exposures-to-learn (M3)
+fig2_lm    <- readRDS(file.path(CACHE, "fig2_lm.rds"))         # Fig 2B: the same, for language models
 llm_slopes <- readRDS(file.path(CACHE, "fig6_llm_slopes.rds")) # Fig 3: child vs LLM acceleration
 # QC cache
 TR <- readRDS(file.path(CACHE, "qc_spaghetti_data.rds"))

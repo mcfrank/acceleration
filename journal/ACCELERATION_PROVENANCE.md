@@ -33,7 +33,9 @@ The entire manuscript build, from raw fits to rendered PDF/docx, needs exactly t
 
 **Nothing else is touched.** Not `fits/glmer_ladder`, `fits/io_anchored`, `fits/summaries`,
 `fits/io_pooled*`, `studies/io_proc_glmer`, `studies/cross_sectional_demographics`,
-`studies/input_estimation`, `model/`, or `data/` beyond the one CSV. That is a much smaller
+`model/`, or `data/` beyond the one CSV. (Corrected 2026-12: `build_cache_short.R` also reads
+`studies/input_estimation/validation_set.csv`, and Fig 2B reads `data/llm/cdi_freq_corpora.csv`;
+both are now committed.) That is a much smaller
 footprint than the repository's 43 GB of fits suggests, and it is measured rather than
 assumed.
 
@@ -50,7 +52,8 @@ verified by md5 after upload). v1.0 omitted `english_word_freq.rds`; v1.1 adds i
 |---|---|---|---|
 | The accumulator family, and what each rung predicts | Fig 1A | `fig1_fan$conceptual` | `build_cache_short.R` |
 | M3 tracks five samples in three languages; M0/M1 cannot | Fig 1B | `fig1_fan` (`fan`, `ablations`, `spag_all`) | `build_cache_short.R` |
-| Exposures needed per word fall with age; M0 predicts almost no decline | Fig 2 | `fig2_efficiency`, `si_fig2_m0` | `build_cache_short.R`, `04_fig2_m0_counterfactual.R` |
+| Exposures needed per word fall with age; M0 predicts almost no decline | Fig 2A | `fig2_efficiency`, `si_fig2_m0` | `build_cache_short.R`, then `04_fig2_m0_counterfactual.R`, then `build_cache_short.R` again |
+| For LMs, exposures needed per word do not fall with training input | Fig 2B, table S12 | `fig2_lm` | `studies/llm/lm_acquisition.R` (after the Fig 2A caches) |
 | κ ≈ 11–13 for children, ≈ 1 for LMs; children vary, LMs do not | Fig 3 | `fig6_llm_slopes` (`slopes`, `vary`, `vary_cv`, `fig3`) | `build_cache_short.R` |
 | Sample sizes, ages, N per dataset | inline | `si_inline`, `bayes_long_sample` | `build_cache_short.R`, `qc_exclusion_report.R` |
 
@@ -83,8 +86,10 @@ uses (`https://langcog.github.io/wordbank-datapage//db_args`) currently returns 
 fails outright. Its two outputs — `bayes_long_sample.rds` and `qc_spaghetti_data.rds` — are
 committed, so the manuscript builds; but the sample sizes quoted in the main text and
 fig. S2 cannot be re-derived from scratch until that endpoint is fixed or the script gains
-a mirror fallback. `build_cache_short.R` already has one (`WB_MIRROR` →
-`paper/cache/wordbank_items_en_ws.rds`) and runs offline cleanly.
+a mirror fallback. `build_cache_short.R` reads its item list from a committed mirror
+(`WB_MIRROR` → `paper/cache/wordbank_items_en_ws.rds`) and runs offline cleanly. Since 2026-12
+it prefers the mirror even when online: the current Wordbank release renames three items, and
+a live fetch drops them from Fig 2.
 
 **`10_perword_4pl.R` silently truncates when run bare.** Its default argument is
 `c("thal_a3", "marchman_a3")` — two of five datasets. Running `Rscript
