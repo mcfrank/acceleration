@@ -410,3 +410,33 @@ No training; analysis of C&B's released per-word learning curves under our slope
 definition. Across the four architectures in their release: κ median **0.84
 [0.44, 1.64]**, n = 2,410 word-curves — centred just below 1, none approaching children.
 → `fig6_llm_slopes$slopes_cb_arch`, fig S9. The LM result is not GPT-2-specific.
+
+
+## 🟢 L9. Exposures at acquisition for LMs (Fig 2B) (2026-12)
+
+*Logged by Claude Fable 5.2.* No training; reanalysis of the L6 ladder and the L1 runs.
+Script `studies/llm/lm_acquisition.R`, test `studies/llm/test_lm_acquisition.R`, output
+`paper/cache/fig2_lm.rds`.
+
+**Question.** Children need fewer exposures for later-acquired words. Do LMs?
+
+**Measure.** A word is acquired at the smallest training budget where its surprisal in context
+(mean of 10 seeds) is below 6 nats. Exposures = budget × the word's rate in the CHILDES
+training set. Slope of log exposures on log input at acquisition, within word class:
+
+| learner | words | slope [95% CI] | split-half r | noise-corrected |
+|---|---|---|---|---|
+| children (M3) | 548 | −4.04 [−4.81, −3.42] | 0.90–0.98 across samples | −4.3 |
+| LM ladder, 6 nats | 375 | +0.30 [0.22, 0.38] | 0.97 | +0.27 |
+| LM ladder, 7 / 5 nats | 348 / 305 | +0.12 / +0.42 | 0.96 | +0.10 / +0.40 |
+| LM training run, 6 nats | 479 | +0.39 [0.34, 0.44] | 0.97 | +0.38 |
+
+**Dead end, worth knowing.** The first version dated words by the midpoint of the 4PL used for
+κ. On the ladder those midpoints have split-half r of only 0.36. Noise in the acquisition point
+is on both axes and pulls the slope toward +1, so the raw +0.45 was partly artifact (corrected:
+−0.09). On the 73-step training run the midpoints are fine (r = 0.92).
+
+**Limits.** The 6-nat level is a choice, made after seeing 4–7 (4 nats, not in the cache: +0.39,
+161 words); it dates the most words. Only 19 function words are dated. Words already below
+the level at 0.5M words, or never below it, are excluded. BabyLM and ClimbMix ladders date only
+27 and 81 words, because the probe sentences are CHILDES.

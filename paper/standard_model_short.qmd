@@ -255,7 +255,7 @@ cowplot::plot_grid(pB, pC, ncol = 1, rel_heights = c(1, 1.65),
 
 # Accelerating accumulation implies less exposure is needed for later-acquired words
 
-```{r fig-efficiency, fig.width=7, fig.height=6.2}
+```{r fig-efficiency, fig.width=7.5, fig.height=6}
 #| label: fig-efficiency
 #| fig-cap: "**Under the accelerating accumulator model, the number of exposures needed to learn a word decreases with age.** Plots show estimated cumulative exposures to a word, plotted by the age at which 50% of the children in our three English-language datasets were estimated to produce the word. Subplots show different word classes, and solid and dashed lines show simple linear fits from the accelerating (M3) and pure accumulator (M0) models, respectively; gray dots show the full distribution of words across all word classes."
 
@@ -271,65 +271,67 @@ NICE <- c("nouns" = "Nouns", "action words" = "Action Words",
 ## context grey (27.8). All dE are CIE Lab, worst case over normal/deutan/protan/tritan.
 PAL <- c("nouns" = "#117733", "action words" = "#CC6677",
          "descriptive words" = "#999933", "function words" = "#882255")
-## One panel per word class. Pooled, the label budget went to whichever class had the
-## extreme values -- 15 nouns, 14 function words, 2 action words and no descriptive words
-## at all -- and eight overlapping fit lines buried the M3-vs-M0 contrast the figure
-## exists to show. Faceting fixes both: k per axis-end WITHIN each class, so k = 2 here
-## gives up to 8 labels per panel and the same overall density as the old k = 8 pooled.
-k <- 2
-labels_df <- items |>
-  filter(N_word >= 50, N_word <= 1e6, t_50 >= 10, t_50 <= 42) |>
-  group_by(lexical_class) |>
+## (A) children, (B) the developmental ladder of language models; one panel per word class.
+## Labels: the k most extreme words on each axis end WITHIN each class. Pooled, the budget
+## went to whichever class had the extreme values. k = 1 (it was 2 at two panels per row)
+## because four panels per row are ~1.7in wide.
+k <- 1
+extremes <- function(d, x, y) d |> group_by(lexical_class) |>
   group_modify(~ bind_rows(
-    slice_min(.x, t_50,   n = k),    # earliest
-    slice_max(.x, t_50,   n = k),    # latest
-    slice_min(.x, N_word, n = k),    # fewest exposures
-    slice_max(.x, N_word, n = k)) |> # most exposures
-    distinct(item, .keep_all = TRUE)) |>
-  ungroup()
-## Every word repeated in grey behind each panel. Without it each facet looks like the
-## whole dataset and the reader loses that function words sit ~2 orders of magnitude
-## above nouns -- which the pooled version showed for free.
-ctx <- items |> select(-lexical_class)
+    slice_min(.x, .data[[x]], n = k, with_ties = FALSE), slice_max(.x, .data[[x]], n = k, with_ties = FALSE),
+    slice_min(.x, .data[[y]], n = k, with_ties = FALSE), slice_max(.x, .data[[y]], n = k, with_ties = FALSE)) |>
+    distinct(word, .keep_all = TRUE)) |> ungroup()
+YLIM <- c(8, 1e6)                                    # shared, so exposure counts compare across rows
+in_y <- function(d) filter(d, N_word >= YLIM[1], N_word <= YLIM[2])
+kid_d <- items |> filter(t_50 >= fig2$xlim[1], t_50 <= fig2$xlim[2]) |> in_y()
+## D_50 here is the budget at which a word's surprisal first drops below 6 nats (why, and the
+## alternatives: studies/llm/lm_acquisition.R and SI tbl-lm-acquisition).
+lm_d  <- in_y(fig2_lm$items)
+
+acq_panel <- function(d, x, fit_lab) {
+  d <- mutate(d, x = .data[[x]])
+  ggplot(d, aes(x, N_word)) +
+    ## Every word repeated in grey behind each panel. Without it each facet looks like the
+    ## whole dataset and the reader loses that function words sit ~2 orders of magnitude
+    ## above nouns.
+    geom_point(data = select(d, -lexical_class), colour = "grey85", alpha = 0.6, size = 0.5) +
+    geom_point(aes(colour = lexical_class), alpha = 0.55, size = 0.9) +
+    ## se = TRUE: split by class, the descriptive-words slope is not resolved for children
+    ## (n = 62; 95% CI contains the M0 slope). The band says so.
+    geom_smooth(aes(colour = lexical_class, fill = lexical_class, linetype = fit_lab),
+                method = "lm", se = TRUE, linewidth = 0.8, formula = y ~ x, alpha = 0.18) +
+    ggrepel::geom_text_repel(data = extremes(d, "x", "N_word"),
+                             aes(label = sub("[ ]*\\(.*\\)$", "", word)), size = 2.5,
+                             max.overlaps = Inf, min.segment.length = 0, seed = 1,
+                             segment.size = 0.2, segment.colour = "grey50") +
+    facet_wrap(~ lexical_class, nrow = 1, labeller = as_labeller(NICE)) +
+    scale_y_log10(labels = scales::label_number(big.mark = ","),
+                  breaks = 10^(1:6), limits = YLIM) +
+    ## no colour key: the facet strip names the class, so a legend would only repeat it
+    scale_colour_manual(values = PAL, guide = "none") +
+    scale_fill_manual(values = PAL, guide = "none") +
+    scale_linetype_manual(values = c("Accelerating (M3)" = "solid", "Language models" = "solid",
+                                     "Pure accumulator (M0)" = "dashed"),
+                          name = NULL) +
+    guides(linetype = guide_legend(override.aes = list(colour = "black", fill = NA))) +
+    theme_minimal(base_size = 10) +
+    theme(legend.position = "bottom", legend.margin = margin(0, 0, 0, 0),
+          panel.grid.minor = element_blank(), plot.margin = margin(12, 6, 2, 4),
+          strip.text = element_text(face = "bold", size = 9.5))
+}
 ## Dashed lines are the FITTED PURE ACCUMULATOR (M0), from the same counterfactual the SI
-## reports (fig2$m0_lines, built in paper/build_cache_short.R from si_fig2_m0.rds), so the
-## two sections cannot drift apart. They are semi-log fits because that is this figure's
-## geometry -- linear age, log10 exposures -- not the log-log elasticities in the SI table.
-## Each dashed line spans the same ages as the solid line it is compared against.
-## Drawn in black to match Fig 1B, where black marks the rungs without acceleration, and
-## Fig 1A, where dashed marks the pure accumulator: same ink, same meaning across figures.
-ggplot(items, aes(t_50, N_word)) +
-  geom_point(data = ctx, colour = "grey85", alpha = 0.6, size = 0.7) +
-  geom_point(aes(colour = lexical_class), alpha = 0.55, size = 1.1) +
-  ## se = TRUE: split by class, the descriptive-words slope is not resolved (n = 62;
-  ## 95% CI [-0.072, +0.014] contains the M0 slope). The band says so rather than
-  ## leaving a reader to assume every panel separates the two models.
-  geom_smooth(aes(colour = lexical_class, fill = lexical_class,
-                  linetype = "Accelerating (M3)"),
-              method = "lm", se = TRUE, linewidth = 0.8, formula = y ~ x, alpha = 0.18) +
-  geom_line(data = fig2$m0_lines, aes(linetype = "Pure accumulator (M0)"),
-            colour = "black", linewidth = 0.7) +
-  ggrepel::geom_text_repel(data = labels_df,
-                           aes(label = sub("[ ]*\\(.*\\)$", "", word)), size = 2.5,
-                           max.overlaps = Inf, min.segment.length = 0,
-                           segment.size = 0.2, segment.colour = "grey50",
-                           show.legend = FALSE) +
-  facet_wrap(~lexical_class, nrow = 2, labeller = as_labeller(NICE)) +
-  scale_y_log10(labels = scales::label_number(big.mark = ","),
-                breaks = c(100, 1000, 10000, 100000),
-                limits = c(50, 1000000)) +
+## reports (fig2$m0_lines, built in paper/build_cache_short.R from si_fig2_m0.rds). They are
+## semi-log fits because that is panel A's geometry -- linear age, log10 exposures -- not
+## the log-log elasticities in the SI table. Black and dashed to match Fig 1.
+pA <- acq_panel(kid_d, "t_50", "Accelerating (M3)") +
+  geom_line(data = fig2$m0_lines, aes(t_50, N_word, linetype = "Pure accumulator (M0)"), colour = "black", linewidth = 0.6) +
   scale_x_continuous(limits = fig2$xlim) +
-  ## no colour key: the facet strip names the class, so a legend would only repeat it
-  scale_colour_manual(values = PAL, guide = "none") +
-  scale_fill_manual(values = PAL, guide = "none") +
-  scale_linetype_manual(values = c("Accelerating (M3)" = "solid",
-                                   "Pure accumulator (M0)" = "dashed"), name = NULL) +
-  guides(linetype = guide_legend(override.aes = list(colour = "black"))) +
-  labs(x = "Age (months) when 50% of children produce word",
-       y = "Cumulative exposures at age of acquisition") +
-  theme_minimal(base_size = 11) +
-  theme(legend.position = "bottom", panel.grid.minor = element_blank(),
-        strip.text = element_text(face = "bold", size = 10))
+  labs(x = "Age (months) when 50% of children produce word", y = "Children:\nexposures at acquisition")
+pB <- acq_panel(lm_d, "D_50", "Language models") +
+  scale_x_log10(breaks = c(1e6, 3e6, 1e7), labels = c("1M", "3M", "10M")) +
+  labs(x = "Training words when the word's surprisal first drops below 6 nats", y = "Language models:\nexposures at acquisition") +
+  guides(linetype = "none")
+cowplot::plot_grid(pA, pB, ncol = 1, rel_heights = c(1.1, 1), labels = c("A", "B"), label_size = 13)
 ```
 
 The accelerating accumulator model captures a salient fact about language acquisition: the number of exposures necessary to learn a word decreases dramatically over childhood. A toddler may have heard a word like "book" thousands of times before they say it; a few years later a preschooler may hear "ibex" a handful of times on a trip to the zoo and repeat it the next day. 
@@ -340,7 +342,7 @@ To quantify this phenomenon, we computed each word's age of acquisition (AoA) $A
 
 # Language models do not accelerate
 
-```{r fig-llm-acceleration, fig.width=7.5, fig.height=7.8}
+```{r fig-llm-acceleration, fig.width=7.5, fig.height=7.2}
 #| label: fig-llm-acceleration
 #| fig-cap: "**Language models (LMs) show no acceleration in their vocabulary growth.**  (A) Density of the acceleration exponent $\\kappa$ for both children (per child, English and Norwegian) and LMs (by word). (B) Variation in acceleration (kappa) across children and LMs. Numbers show coefficients of variation and 95% CIs. (C) Proportional return on training (the ratio of decrease in loss to excess loss) for both children and LMs. Blue lines show LM trajectories; red lines show children's fitted model trajectories from M3. Three children are highlighted in dark red with horizontal uncertainty bands indicating +/- 1 SD in calibration of their input. Logistic acquisition alone can produce some increase in proportional return due to ceiling effects;  these asymptote at 1 (gray dashed line)."
 ## LAYOUT/FONT SIZING. out.width="100%" scales every figure to the 6.5in text width, so
@@ -348,22 +350,18 @@ To quantify this phenomenon, we computed each word's age of acquisition (AoA) $A
 ## base_size 11 render at 5.1pt. Dropping to 7.5 (scale 0.87) puts base_size 11 at ~9.5pt
 ## and inline annotations at ~9pt once their sizes are bumped to match (geom_text size is
 ## in mm: rendered_pt = size * 2.845 * 0.87, so size 3.6 ~ 9pt).
-## Three panels no longer fit side by side at that width, so A and B share the top row and
-## C -- a horizontal dotplot with five population rows that benefits from width -- spans
-## the bottom. Panel letters keep their A/B/C order so the text references still hold.
+## (A) kappa densities, (B) proportional return. The learner-variability panel that used to
+## be B moved to the SI (fig-variability) in 2026-12: seed-to-seed spread is not comparable
+## to child-to-child spread.
 
 # Data cached by paper/build_cache.R §6 + build_cache_short.R §8:
 #   sl   -- per-instance kappa (children by child [_a3 M3 BLUPs], LMs by word);
 #           C&B architectures dropped here (SI: Acceleration in Other Architectures)
 #   f3   -- fractional-return curves (panel B)
-#   vy   -- per-learner developmental kappa for the variability panel (panel C):
-#           children (BLUPs) vs one point per LM training run (CHILDES / BabyLM /
-#           ClimbMix ladders)
 sl <- llm_slopes$slopes |>
   dplyr::filter(group != "LMs: C&B 2022 (4 architectures)") |> droplevels()
 f3 <- llm_slopes$fig3; scaling_par <- llm_slopes$scaling_par
-vy <- llm_slopes$vary
-## Panel C, matched to the warm=children / cool=LMs split used in panels A and B.
+## Panel B, matched to the warm=children / cool=LMs split used in panels A and B.
 ## col_ex is a darkened vermillion for the three highlighted exemplars, so they read
 ## as the same population as the background ribbons rather than a fourth series.
 col_child <- "#D55E00"; col_ex <- "#8C3D00"; col_lm <- "#0072B2"
@@ -414,58 +412,11 @@ pB <- ggplot() +
   theme_minimal(base_size=11) +
   theme(plot.subtitle=element_text(face="bold"), panel.grid.minor=element_blank())
 
-## Panel C: between-learner VARIABILITY in developmental kappa. Each point = one
-## learner: a child (fitted kappa_i) or one LM training run (per-ladder median
-## per-word kappa; CHILDES = 10 seeds, BabyLM / ClimbMix = 3 disjoint subsets x
-## 8 seeds each -- the composition control). CV annotations quantify dispersion.
-## Same warm/cool split as slope_pal. The previous set measured dE 11.1 under simulated
-## deuteranopia -- its worst pair was genuinely confusable -- against 17.6 here.
-vpal <- c("Children (English)"="#D55E00","Children (Norwegian)"="#E69F00",
-          "LMs: CHILDES"="#0072B2","LMs: BabyLM"="#56B4E9","LMs: ClimbMix"="#CC79A7")
-## Use the cached bootstrap CIs (build_cache_short.R) rather than recomputing the bare
-## point estimate: a CV from 8-10 seeds, with both mean and variance estimated from fitted
-## kappa, is unstable, so the interval is the honest summary. Resampled over learners
-## within population. Kept terse -- this panel is now half-width.
-## Labels are right-aligned in a gutter beyond every row's data: the children's clouds
-## reach ~55 while the LM rows stop near 3, so the axis is extended to leave clear space
-## on the right. A log axis absorbs the extra decade cheaply, and one shared alignment
-## reads better than five ragged ones.
-lab_cv <- llm_slopes$vary_cv |>
-  mutate(lab = sprintf("%.0f%% [%.0f-%.0f]", cv, cv_lo, cv_hi))
-# CV is computed on ALL learners; the log axis display drops the handful of
-# children whose posterior-median kappa_i is non-positive (8 of 1745).
-pC <- ggplot(vy |> dplyr::filter(kappa > 0),
-             aes(kappa, forcats::fct_rev(population), colour=population)) +
-  geom_jitter(position=position_jitter(height=0.22, seed=1), alpha=0.25, size=0.9) +
-  stat_summary(fun=median, geom="crossbar", width=0.5, linewidth=0.5, colour="grey20") +
-  geom_text(data=lab_cv, aes(x=380, y=forcats::fct_rev(population), label=lab),
-            inherit.aes=FALSE, size=3.0, hjust=1, colour="grey30") +
-  geom_vline(xintercept=1, linetype="dashed", colour="grey55", linewidth=0.4) +
-  scale_x_log10(breaks=c(0.5,1,2,5,10,20,50)) +
-  scale_colour_manual(values=vpal, guide="none") +
-  coord_cartesian(xlim=c(0.4,400)) +
-  labs(subtitle="Variability in acceleration",
-       x="developmental kappa (log scale)", y=NULL) +
-  theme_minimal(base_size=11) +
-  theme(plot.subtitle=element_text(face="bold"), panel.grid.minor=element_blank())
-
-## Fractional return takes the full-width bottom row, per MCF: it is the paper's most
-## original child-LM comparison, so it gets the space. The kappa density and the
-## learner-variability dotplot share the top row.
-##
-## [MCF: panel LETTERS follow POSITION, keeping the usual A-B-C reading order, so the
-##  content behind B and C has swapped. The fig-cap above still describes the OLD order
-##  and needs its (B) and (C) clauses exchanged -- a corrected version is drafted in the
-##  fenced block just below this chunk. Also worth grepping the main text for any
-##  reference to Fig 3 panels by letter.]
-cowplot::plot_grid(
-  cowplot::plot_grid(pA, pC, nrow = 1, labels = c("A", "B"), label_size = 12),
-  cowplot::plot_grid(pB, nrow = 1, labels = "C", label_size = 12),
-  ## rel_heights favours the bottom row: at the old 0.82 the fractional-return panel was
-  ## 7.5 x 2.97in, about 2.5:1. On a log-log panel that aspect flattens the child curves --
-  ## i.e. it visually understates the rise that is the whole finding. At 1.15 the panel is
-  ## ~4.2in tall, about 1.8:1, and the slopes read at closer to their true steepness.
-  nrow = 2, rel_heights = c(1, 1.15))
+## Fractional return is the paper's most original child-LM comparison, so it gets the larger
+## share. rel_heights keeps it near 1.8:1; flatter than that, a log-log panel visually
+## understates the rise that is the whole finding.
+cowplot::plot_grid(pA, pB, ncol = 1, labels = c("A", "B"), label_size = 12,
+                   rel_heights = c(1, 1.5))
 ```
 
 Do LMs show the same signatures of acceleration and variability as children? To evaluate this question, we begin by building a bridge between well-known "scaling laws" for large language models [@hoffmann2022] and the model we describe here for vocabulary growth. The loss $L$ of a neural network language model on a dataset size $D$ is $L = E + \frac{B}{D^\beta}$, where $B$ and $\beta$ are the free parameters of a power law and $E$ is the entropy of the text being modeled [@hoffmann2022]. This power law scaling behavior can emerge from a set of independently learned "quanta" that are themselves power-law distributed [@michaud2024]; the words of natural language follow such a power law and are potential quanta of this type.

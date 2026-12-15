@@ -242,14 +242,15 @@ cat(sprintf("Wrote %s (%d datasets)\n\n", file.path(CACHE, "fig1_fan.rds"), nrow
 ## REQUIRES NETWORK at build time). Frequency: english_word_freq.
 suppressPackageStartupMessages(library(wordbankr))
 EN <- c("thal", "smith", "marchman")
-## Exposure-count anchor: the descriptive M3 has no input rate, so anchor
-## cumulative exposures to the paper's population input-rate table
-## (input_rate_table.rds, tokens/month). Figure uses the central (median-of-
-## sources) value; lo/hi span the range for in-text reporting.
-## [MCF: confirm range = spread of the 6 per-source monthly means, central = median.]
-.rates <- sort(unique(readRDS(here("paper", "cache", "input_rate_table.rds"))$mean_mo))
-.rates <- .rates[is.finite(.rates)]
-R_LO <- min(.rates); R_HI <- max(.rates); R_MID <- median(.rates)
+## Exposure-count anchor: the descriptive M3 has no input rate, so anchor cumulative
+## exposures to the pooled adult-to-child rate (Sperry + Hart & Risley, 42 children;
+## 1,537 tokens/hr x 365 waking hr/mo = 561K/mo). This is the rate SI: Input Estimation
+## documents and the one section 8 uses for Fig 3C. Until 2026-12 this section instead
+## took the median over the sources in input_rate_table.rds (377K/mo), which mixed
+## mother-only, all-adult and Tseltal rates and disagreed with the SI.
+vpool <- read_csv(here("studies", "input_estimation", "validation_set.csv"), show_col_types = FALSE) |>
+  filter(grepl("POOLED", source)) |> slice(1)
+R_MID <- vpool$tokens_per_hour_mean * 365
 clean_word <- function(x) tolower(trimws(sub("[ ]*\\(.*\\)$", "", x)))
 CLASS4 <- c("nouns", "action words", "descriptive words", "function words")  # predicates split; "other" dropped
 PSI <- function(slug) file.path(SUMM, paste0(slug, SFX, "_m3_psi.csv"))
@@ -276,23 +277,20 @@ cat(sprintf("  pooled: n_kids=%.0f  mu_xi=%.2f kappa=%.2f  items=%d\n",
             wsum, mu_xi, kappa, nrow(psi)))
 
 ## wordbankr metadata (word + lexical_class) + CHILDES frequency.
-## The WS item dictionary is a static instrument definition, but fetching it needs a
-## live Wordbank connection -- and an outage used to abort the whole script, blocking
-## every LATER section (LOO ladder, BLUPs, datasets, random effects) that needs no
-## network at all. So: fetch when reachable and mirror to paper/cache; fall back to
-## the mirror when not. Delete the mirror to force a refresh.
+## The committed mirror is used whenever it exists, because the join key (uni_lemma) has
+## to match the Wordbank release the fits were built from: a later release renamed
+## boots/tv/rain, and a live fetch silently drops those three words. Delete the mirror to
+## force a refresh -- only alongside rebuilt bundles and fits.
 WB_MIRROR <- file.path(CACHE, "wordbank_items_en_ws.rds")
 ## NB: on a failed connection wordbankr::get_item_data() prints a message and returns
 ## NULL rather than throwing, so tryCatch alone is not enough -- test the value.
-it <- tryCatch({
+it <- if (file.exists(WB_MIRROR)) {
+  cat("  wordbank: using committed mirror", basename(WB_MIRROR), "\n"); readRDS(WB_MIRROR)
+} else tryCatch({
   x <- wordbankr::get_item_data(language = "English (American)", form = "WS")
   if (is.null(x) || !nrow(x)) stop("wordbank returned no rows")
   saveRDS(x, WB_MIRROR); cat("  wordbank: live fetch (mirrored to cache)\n"); x
 }, error = function(e) {
-  if (file.exists(WB_MIRROR)) {
-    cat("  wordbank: UNREACHABLE -- using local mirror", basename(WB_MIRROR), "\n")
-    return(readRDS(WB_MIRROR))
-  }
   cat("  wordbank: UNREACHABLE and no local mirror -- SKIPPING Fig 2,\n",
       "    keeping the committed fig2_efficiency.rds. Rerun when Wordbank is up.\n", sep = "")
   NULL
@@ -319,11 +317,9 @@ items <- m |>
   filter(!is.na(lex4), !grepl(" ", w), !is.na(prob), prob > 0) |>  # drop multi-word items (bad unigram freq)
   mutate(lang = factor("English"), lexical_class = factor(lex4, levels = CLASS4),
          t_50   = a0 * exp((delta_j - log_H - mu_xi) / kappa),
-         N_word    = R_MID * t_50 * prob,
-         N_word_lo = R_LO  * t_50 * prob,
-         N_word_hi = R_HI  * t_50 * prob) |>
+         N_word = R_MID * t_50 * prob) |>
   select(lang, item, word, lexical_class, delta_j, emp_prod, prob, t_50,
-         N_word, N_word_lo, N_word_hi)
+         N_word)
 r <- cor(items$delta_j, items$emp_prod)                     # §34 validation
 cat(sprintf("  items=%d  cor(delta_j,emp_prod)=%.2f\n", nrow(items), r))
 if (is.na(r) || r > -0.5)
@@ -335,7 +331,7 @@ FIG2_XLIM <- c(10, 42)
 fig2 <- list(items = items,
              meta  = data.frame(lang = "English", n_kids = wsum, mu_xi = mu_xi,
                                 kappa = kappa, cor_dj_prod = r, n_items = nrow(items)),
-             anchor = list(lo = R_LO, mid = R_MID, hi = R_HI),  # tokens/month input-rate anchor
+             anchor = list(mid = R_MID),          # tokens/month input-rate anchor
              xlim = FIG2_XLIM)
 
 ## ---- M0 overlay for Fig 2 ------------------------------------------------
@@ -584,8 +580,7 @@ lm_gamma <- seed_excess |> group_by(seed) |> group_modify(~{
 
 ## input rate + between-child SD of log rate, from the input-estimation validation set
 ## (POOLED row); single-sourced here rather than duplicated in the figure chunk.
-vpool <- read_csv(here("studies", "input_estimation", "validation_set.csv"), show_col_types = FALSE) |>
-  filter(grepl("POOLED", source)) |> slice(1)
+## vpool is read in section 2, so Fig 2 and Fig 3C share one rate.
 rate_hr <- vpool$tokens_per_hour_mean; sig_r <- vpool$log_r_sd
 tok_per_mo <- rate_hr * 365; f1 <- exp(sig_r)      # x / division per +/-1 SD of log input rate
 a0 <- 18; log_H <- log(365)                        # model constants (Methods)
