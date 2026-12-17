@@ -32,6 +32,10 @@ PRI <- list(mu_xi_prior_mean=-6, mu_xi_prior_sd=5,
 STAN_FILE <- c(m0="m0_accumulator", m1="m1_acceleration",
                m2="m2_efficiency",  m3="m3_full", m3lin="m3_full_lin",
                m32pl="m3_2pl")[model]
+## STAN_CENTRED=1 samples the centred version (<file>_c.stan): same posterior, much faster
+## mixing. Output names are unchanged; the diag file records which version was used.
+CENTRED <- Sys.getenv("STAN_CENTRED", "0") == "1"
+if (CENTRED) STAN_FILE <- paste0(STAN_FILE, "_c")
 
 b   <- readRDS(file.path("fits","bayes_long", sprintf("bundle_%s.rds", slug)))
 sd0 <- b$stan_data
@@ -68,6 +72,7 @@ cat(sprintf("divergences: %d | max_treedepth hits: %d\n",
 DIAG <- list(num_divergent = dg$num_divergent, num_max_treedepth = dg$num_max_treedepth,
              ebfmi = dg$ebfmi, chains = CHAINS, warmup = WARMUP, iter = ITER,
              adapt_delta = ADELTA, seed = SEED,
+             stan_file = unname(STAN_FILE),
              cmdstan_version = tryCatch(cmdstanr::cmdstan_version(), error = function(e) NA_character_))
 
 ## m32pl adds: sigma_lambda (spread of log discrimination; 0 recovers the 1PL),
