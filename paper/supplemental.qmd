@@ -21,6 +21,7 @@ si_inp    <- readRDS(here("paper", "cache", "si_input_stability.rds")) # input r
 si_cvh    <- readRDS(here("paper", "cache", "si_cv_headline.rds"))  # forward CV: M2 vs kappa=1
 si_p4pl   <- readRDS(here("paper", "cache", "si_perword_4pl.rds")) # per-word 4-PL, both systems
 si_isub   <- readRDS(here("paper", "cache", "si_item_subset.rds"))  # item-narrowing refits
+si_comp   <- readRDS(here("paper", "cache", "si_comprehension.rds")) # words understood vs produced, same WG forms
 knitr::opts_chunk$set(
   echo = FALSE, message = FALSE, warning = FALSE,
   fig.align = "center", out.width = "100%", dpi = 300
@@ -865,4 +866,76 @@ fig2_lm$checks |>
                col.names = c("Learner and measure", "words", "input $\\sim$ frequency",
                              "exposures $\\sim$ input", "split-half $r$", "corrected")) |>
   kableExtra::kable_styling(font_size = 8, latex_options = c("HOLD_position", "scale_down"))
+```
+
+```{r fig-comprehension, fig.width=7, fig.height=5.4}
+#| label: fig-comprehension
+#| fig-cap: ""
+## Built from paper/cache/si_comprehension.rds (studies/bayes_long/15_comprehension_compare.R).
+## Words & Gestures forms only: the SAME children, forms and items, scored once as understood
+## and once as produced. (A) Average proportion of words by age: points observed (ages with 15+
+## forms; the two Thal waves are 13 and 16 months), solid M2 (shared kappa, child intercepts), dashed M0 (kappa = 1). Both models are
+## evaluated on the forms actually observed at each age. (B) kappa from M2, with experience
+## counted from birth (filled) or from 6 months (open). Bars are 90% posterior intervals.
+cmp_lang <- c(thal = "English (Thal)", norwegian = "Norwegian", japanese = "Japanese")
+cmp_lab  <- c(u = "understood", p = "produced")
+cmp_pal  <- c(understood = "#009E73", produced = "#D55E00")
+cmp_theme <- theme_minimal(base_size = 10) +
+  theme(panel.grid.minor = element_blank(), strip.text = element_text(face = "bold"),
+        plot.tag = element_text(face = "bold"), legend.position = "bottom")
+cc <- si_comp$curves |> dplyr::filter(n >= 15) |>
+  dplyr::mutate(lang = factor(cmp_lang[dataset], cmp_lang), measure = factor(cmp_lab[measure], cmp_lab))
+cl <- tidyr::pivot_longer(cc, c(M2, M0), names_to = "model", values_to = "fit") |>
+  dplyr::mutate(model = factor(ifelse(model == "M2", "accelerating (M2)", "pure accumulator (M0)"),
+                               c("accelerating (M2)", "pure accumulator (M0)")))
+pA <- ggplot(cc, aes(age, obs, colour = measure)) +
+  geom_line(data = cl, aes(y = fit, linetype = model), linewidth = 0.6) +
+  geom_point(aes(shape = measure), size = 1.6) +
+  facet_wrap(~lang) +
+  scale_colour_manual(values = cmp_pal, name = NULL) + scale_shape_manual(values = c(16, 17), name = NULL) +
+  scale_linetype_manual(values = c("solid", "22"), name = NULL) +
+  scale_x_continuous(breaks = seq(8, 20, 4)) +
+  labs(x = "age (months)", y = "proportion of words", tag = "A") + cmp_theme
+ck <- si_comp$kappa |> dplyr::filter(grepl("^(thal|norwegian|japanese)(_clock6)? m2$", fit)) |>
+  dplyr::mutate(lang = factor(cmp_lang[sub("[_ ].*", "", fit)], rev(cmp_lang)), measure = factor(cmp_lab[measure], cmp_lab),
+                clock = factor(ifelse(grepl("clock6", fit), "from 6 months", "from birth"), c("from birth", "from 6 months")))
+pB <- ggplot(ck, aes(est, lang, colour = measure, fill = interaction(measure, clock), group = interaction(measure, clock))) +
+  geom_vline(xintercept = 1, linetype = "22", colour = "grey45", linewidth = 0.5) +
+  geom_linerange(aes(xmin = lo, xmax = hi), linewidth = 0.6, show.legend = FALSE) +
+  geom_point(aes(shape = clock), size = 2.4, stroke = 0.8) +
+  scale_colour_manual(values = cmp_pal, guide = "none") +
+  scale_fill_manual(values = c("understood.from birth" = "#009E73", "produced.from birth" = "#D55E00",
+                               "understood.from 6 months" = "white", "produced.from 6 months" = "white"), guide = "none") +
+  scale_shape_manual(values = c(16, 21), name = "experience counted") +
+  scale_x_continuous(limits = c(0, 13), breaks = c(1, 4, 8, 12)) +
+  labs(x = expression(kappa), y = NULL, tag = "B") + cmp_theme
+pA / pB + patchwork::plot_layout(heights = c(2.2, 1))
+```
+
+```{r tbl-comprehension}
+#| label: tbl-comprehension
+#| tbl-cap: ""
+## Same cache as fig-comprehension. Brackets are 90% intervals. M2 has one kappa for all children,
+## so its interval says nothing about variation between children; the M3 rows do include it.
+## kappa/beta divides by the slope of word easiness on log frequency (nouns only), which cancels
+## the response scale. No frequency list for Japanese.
+ct_k <- si_comp$kappa |> dplyr::select(fit, measure, kappa) |>
+  tidyr::pivot_wider(names_from = measure, values_from = kappa, names_prefix = "k_")
+ct_r <- si_comp$ratio |> dplyr::transmute(fit = paste(dataset, "m2"), measure, r = sprintf("%.1f [%.1f, %.1f]", est, lo, hi)) |>
+  tidyr::pivot_wider(names_from = measure, values_from = r, names_prefix = "r_")
+ct <- ct_k |> dplyr::left_join(ct_r, by = "fit") |>
+  dplyr::mutate(dataset = sub(" .*", "", fit)) |> dplyr::left_join(si_comp$size, by = "dataset") |>
+  dplyr::mutate(lang = factor(cmp_lang[sub("_.*", "", dataset)], cmp_lang), set = ifelse(grepl("_", dataset), sub(".*_", "", dataset), "main"),
+                set = factor(set, c("main", "a3", "clock6", "noqc", "floor5"))) |>
+  dplyr::arrange(set, lang)
+ct_n <- table(ct$set)
+names(ct_n) <- c("All children with 2+ forms (M2)", "Children with 3+ forms (M3)", "Experience counted from 6 months (M2)",
+                 "No data-quality exclusions (M2)", "Words produced on at least 5% of forms (M2)")
+ct |> dplyr::transmute(lang = as.character(lang), children, forms, items, k_u, k_p,
+                       r_u = ifelse(is.na(r_u), "", r_u), r_p = ifelse(is.na(r_p), "", r_p)) |>
+  knitr::kable(format = "latex", booktabs = TRUE, escape = FALSE, linesep = "", align = c("l", rep("r", 7)),
+               col.names = c("Dataset", "Children", "Forms", "Words", "understood", "produced", "understood", "produced")) |>
+  kableExtra::kable_styling(font_size = 8, latex_options = c("HOLD_position", "scale_down")) |>
+  kableExtra::add_header_above(c(" " = 4, "$\\\\kappa$" = 2, "$\\\\kappa/\\\\beta$, nouns" = 2), escape = FALSE) |>
+  kableExtra::pack_rows(index = ct_n)
 ```

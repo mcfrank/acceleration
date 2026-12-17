@@ -482,11 +482,23 @@ cat(sprintf("Wrote %s (%d datasets, %s children total)\n",
 ## standard_model_short.qmd, so they are cache-derived rather than hand-typed.
 ## Raw values here; the qmd preamble formats them to the intended precision.
 cat("Inline text values\n")
-kap <- bind_rows(lapply(names(DATASETS), function(slug) {
-  r <- as.data.frame(readRDS(file.path(SUMM, paste0(slug, SFX, "_m3.summary.rds"))))
-  r <- r[r$variable == "kappa_pop", ]
-  data.frame(slug = slug, med = r$median, q5 = r$q5, q95 = r$q95)
-}))
+## 90% interval for the POPULATION mean kappa. M3 subtracts the sample mean of the child effects
+## (m3_full.stan, b_i), so its kappa_pop is the average of the sampled children and its posterior
+## leaves out uncertainty about which children were sampled. That part is N(0, sigma_b / sqrt(n))
+## given each draw, so the population quantile q solves mean_draws(pnorm(q, kappa, sigma_b/sqrt(n))) = p.
+## The median does not change. This is the quantity the pooled model estimates directly.
+kappa_pop_ci <- function(kappa, sigma_b, n, p = c(0.05, 0.95)) {
+  se <- sigma_b / sqrt(n)
+  vapply(p, function(pp) uniroot(function(q) mean(pnorm(q, kappa, se)) - pp,
+                                 range(kappa) + c(-6, 6) * max(se), tol = 1e-8)$root, numeric(1))
+}
+m3_kappa <- function(slug) {
+  f  <- function(x) file.path(SUMM, paste0(slug, SFX, "_m3", x))
+  d  <- as.data.frame(readRDS(f(".draws.rds")))
+  ci <- kappa_pop_ci(d$kappa_pop, d$sigma_b, nrow(read.csv(f("_child.csv"))))
+  data.frame(slug = slug, med = median(d$kappa_pop), q5 = ci[1], q95 = ci[2])
+}
+kap <- bind_rows(lapply(names(DATASETS), m3_kappa))
 klo <- kap[which.min(kap$med), ]; khi <- kap[which.max(kap$med), ]  # min / max kappa dataset
 ## (QC exclusion % moved to paper/cache/bayes_long_sample.rds -- built from bundles only,
 ##  so it doesn't depend on these fits.)
@@ -506,7 +518,7 @@ ranef <- bind_rows(lapply(names(DATASETS), function(slug) {
   g <- function(v, q) s[[q]][s$variable == v]
   ch <- read.csv(file.path(SUMM, paste0(slug, SFX, "_m3_child.csv")))
   data.frame(slug = slug, lang = DATASETS[[slug]], n_kids = nrow(ch),
-             kappa = g("kappa_pop","median"), kappa_q5 = g("kappa_pop","q5"), kappa_q95 = g("kappa_pop","q95"),
+             kappa = kap$med[kap$slug == slug], kappa_q5 = kap$q5[kap$slug == slug], kappa_q95 = kap$q95[kap$slug == slug],
              sigma_a = g("sigma_a","median"), sigma_a_q5 = g("sigma_a","q5"), sigma_a_q95 = g("sigma_a","q95"),
              sigma_b = g("sigma_b","median"), sigma_b_q5 = g("sigma_b","q5"), sigma_b_q95 = g("sigma_b","q95"),
              rho = g("rho_ab","median"), rho_q5 = g("rho_ab","q5"), rho_q95 = g("rho_ab","q95"),
