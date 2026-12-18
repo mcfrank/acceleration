@@ -36,7 +36,8 @@
 suppressPackageStartupMessages({library(dplyr); library(here)})
 BL <- here("fits", "bayes_long"); SUMM <- file.path(BL, "summaries")
 CACHE <- here("paper", "cache")
-set.seed(20260811)
+SEED  <- 20260811
+N_SIM <- 20L   # simulated datasets per sample for the calibration (see the loop below)
 
 ## ---- the LMs' estimator, copied verbatim from paper/build_cache_short.R ----------
 four_pl_sc <- function(x, y) tryCatch(suppressWarnings({
@@ -102,33 +103,43 @@ simulate_curves <- function(slug) {
 }
 
 slugs <- commandArgs(trailingOnly = TRUE)
-if (!length(slugs)) slugs <- c("thal_a3", "marchman_a3")
+if (!length(slugs)) slugs <- c("thal_a3", "smith_a3", "marchman_a3", "norwegian_a3", "japanese_a3")
 
 RNG_MIN_CHILD <- 0.25    # the word's production fraction must move over >=1/4 of [0,1]
 res <- list()
 for (slug in slugs) {
   obs <- child_curves(slug)
   ko  <- perword_kappa(obs, RNG_MIN_CHILD)
-  sim <- simulate_curves(slug)
-  ks  <- perword_kappa(sim$curves, RNG_MIN_CHILD)
+  ## The recovery factor is averaged over N_SIM simulated datasets. A single simulation
+  ## left Monte Carlo error of about 0.5 in the corrected kappa (two runs gave 11.55 and
+  ## 11.09 for Marchman). The seed is reset per dataset so a dataset's result does not
+  ## depend on which other datasets are run, or in what order.
+  set.seed(SEED)
+  sims <- lapply(seq_len(N_SIM), function(r) {
+    sim <- simulate_curves(slug)
+    list(truth = sim$truth, ks = perword_kappa(sim$curves, RNG_MIN_CHILD))
+  })
+  sim <- sims[[1]]; ks <- sim$ks                     # first simulation, kept for reference
+  rec_sims <- vapply(sims, function(z) median(z$ks$kappa) / z$truth, 0.0)
   ## the IRT kappa this dataset reports, for the head-to-head
   irt <- as.data.frame(readRDS(file.path(SUMM, sprintf("%s_m3.summary.rds", slug))))
   res[[slug]] <- list(observed = ko, simulated = ks, truth = sim$truth,
                       n_words_obs = n_distinct(obs$word), n_words_fit = nrow(ko),
                       kappa_obs = median(ko$kappa),
                       kappa_iqr = unname(quantile(ko$kappa, c(.25, .75))),
-                      recovery  = median(ks$kappa) / sim$truth,
-                      kappa_corrected = median(ko$kappa) / (median(ks$kappa) / sim$truth),
+                      recovery  = mean(rec_sims),
+                      recovery_sims = rec_sims,       # per-simulation values
+                      recovery_mcse = sd(rec_sims) / sqrt(N_SIM),
+                      kappa_corrected = median(ko$kappa) / mean(rec_sims),
                       kappa_irt = irt$median[irt$variable == "kappa_pop"],
                       age_lo = min(obs$age), age_hi = max(obs$age))
   cat(sprintf("\n=== %s ===\n", slug))
   cat(sprintf("  observed   : median kappa %6.2f  [IQR %5.2f-%5.2f]  (%d/%d words fitted)\n",
               median(ko$kappa), quantile(ko$kappa,.25), quantile(ko$kappa,.75),
               nrow(ko), n_distinct(obs$word)))
-  cat(sprintf("  simulated  : median kappa %6.2f   against a simulated truth of %.2f\n",
-              median(ks$kappa), sim$truth))
-  cat(sprintf("  -> pooled estimator recovers %.0f%% of the true kappa\n",
-              100 * median(ks$kappa) / sim$truth))
+  cat(sprintf("  simulated  : %d datasets against a simulated truth of %.2f\n", N_SIM, sim$truth))
+  cat(sprintf("  -> pooled estimator recovers %.1f%% of the true kappa (SD across simulations %.1f, MCSE %.1f)\n",
+              100 * mean(rec_sims), 100 * sd(rec_sims), 100 * sd(rec_sims) / sqrt(N_SIM)))
 }
 
 ## ---- the LM side, through the identical routine ---------------------------------
@@ -156,8 +167,7 @@ cat(sprintf("  per-word kappa (median across seeds): %6.2f  [IQR %5.2f-%5.2f]  (
 
 cat("\n=== HEADLINE: one estimator, one unit, both systems ===\n")
 for (slug in names(res)) cat(sprintf("  %-14s child per-word kappa %6.2f   (attenuated estimator; truth recovers at %.0f%%)\n",
-    slug, median(res[[slug]]$observed$kappa),
-    100 * median(res[[slug]]$simulated$kappa) / res[[slug]]$truth))
+    slug, median(res[[slug]]$observed$kappa), 100 * res[[slug]]$recovery))
 cat(sprintf("  %-14s LM per-word kappa    %6.2f\n", "CHILDES LMs", median(lm_word$kappa)))
 
 ## Does the independent estimator land where the IRT model says it should? This is the
