@@ -41,6 +41,7 @@ PRI <- list(mu_xi_prior_mean=-6, mu_xi_prior_sd=5,
             sigma_a_prior_sd=3,  sigma_b_prior_sd=5,
             tau_delta_prior_sd=5)
 STAN_FILE <- c(m2k1 = "m2_efficiency_k1", m2 = "m2_efficiency", m3 = "m3_full")[model]
+if (Sys.getenv("STAN_CENTRED", "0") == "1") STAN_FILE <- paste0(STAN_FILE, "_c")   # see 01_fit.R
 
 b  <- readRDS(file.path("fits", "bayes_long", sprintf("bundle_%s_%s.rds", slug, TAG)))
 tr <- b$stan_data; te <- b$test
@@ -158,7 +159,7 @@ res <- list(
   max_rhat = d_all[1], min_ess = d_all[2],
   rhat_scoring = d_score[1], ess_scoring = d_score[2],
   pop_diag = as.data.frame(pop_diag),
-  divergences = sum(dg$num_divergent), draws_used = S, meta = b$meta)
+  divergences = sum(dg$num_divergent), stan_file = unname(STAN_FILE), draws_used = S, meta = b$meta)
 
 OUT <- file.path("fits", "bayes_long", "summaries")
 dir.create(OUT, recursive = TRUE, showWarnings = FALSE)
