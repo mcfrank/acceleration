@@ -51,7 +51,7 @@ en_sd    <- .k1(inl$en_sd);    no_sd    <- .k1(inl$no_sd)
 # child SD of acceleration; rho = efficiency-acceleration correlation; pct_gt1 = share
 # of children above the pure-accumulator value kappa = 1; kappa_between_sd = SD of
 # kappa ACROSS the five samples, the honest uncertainty scale given that CDI items are
-# not locally independent (it is ~13x the narrowest within-sample interval).
+# not locally independent.
 sb_lo    <- .k1(inl$sb_lo);  sb_hi  <- .k1(inl$sb_hi)
 rho_lo   <- sprintf("%+.2f", inl$rho_lo); rho_hi <- sprintf("%+.2f", inl$rho_hi)
 pct_gt1  <- sprintf("%.1f", inl$pct_kappa_gt1)
@@ -76,8 +76,13 @@ pct_excl <- .pct(.bl("total")$pct_kids_excluded)
 # for the LaTeX build but which Word cannot render -- a docx built with it embeds three
 # .pdf files that open as blank placeholders. ragg_png handles UTF-8 as well as cairo does
 # and emits 300 dpi rasters, the usual initial-submission floor.
+## cache.extra: knitr's chunk cache is keyed on chunk code only, so without this a
+## rebuilt paper/cache/*.rds leaves cached figures and tables showing the old numbers
+## (inline values refresh, figures do not). Hashing the data caches invalidates every
+## chunk whenever any of them changes.
 knitr::opts_chunk$set(
   echo = FALSE, message = FALSE, warning = FALSE, cache=TRUE,
+  cache.extra = unname(tools::md5sum(sort(list.files(CACHE, full.names = TRUE)))),
   fig.align = "center", out.width = "100%", dpi = 300,
   dev = if (knitr::is_latex_output()) "cairo_pdf" else "ragg_png"
 )

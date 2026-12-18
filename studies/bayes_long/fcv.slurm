@@ -31,8 +31,9 @@
 # --requeue; -p normal = shared fairshare pool.
 set -euo pipefail
 SLUG="$1"; MODEL="$2"; TAG="${3:-fcv}"   # TAG selects the bundle: fcv (>=3 admins) or fcv4 (>=4)
-cd "$HOME/standard_model_2"
+cd "${RUN_DIR:-$HOME/standard_model_2}"   # RUN_DIR: as in fit.slurm
 ml R
+export TMPDIR="${L_SCRATCH_JOB:-${TMPDIR:-/tmp}}"   # sampler CSVs go to node-local disk
 export STAN_CHAINS="${STAN_CHAINS:-4}" STAN_WARMUP="${STAN_WARMUP:-1000}" STAN_ITER="${STAN_ITER:-1000}" STAN_ADAPT_DELTA="${STAN_ADAPT_DELTA:-0.9}"
 export STAN_THREADS="${STAN_THREADS:-8}"
 export CV_DRAWS="${CV_DRAWS:-400}"
