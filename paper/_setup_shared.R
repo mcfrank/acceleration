@@ -44,6 +44,12 @@ age_lo   <- inl$age_lo; age_hi <- inl$age_hi                  # integer months
 loo_min  <- format(signif(inl$loo_min, 2), big.mark = ",")   # 2 sig figs
 kap_lo   <- .k1(inl$kappa_lo); kap_lo_q5 <- .k1(inl$kappa_lo_q5); kap_lo_q95 <- .k1(inl$kappa_lo_q95)
 kap_hi   <- .k1(inl$kappa_hi); kap_hi_q5 <- .k1(inl$kappa_hi_q5); kap_hi_q95 <- .k1(inl$kappa_hi_q95)
+# Words understood: lowest and highest dataset among the M3 fits (Norwegian and Japanese children
+# with 3+ forms), the rows of tbl-comprehension whose intervals include which children were sampled.
+.comp <- subset(readRDS(file.path(CACHE, "si_comprehension.rds"))$kappa, measure == "u" & grepl(" m3$", fit))
+.clo  <- .comp[which.min(.comp$est), ]; .chi <- .comp[which.max(.comp$est), ]
+kap_comp_lo <- .k1(.clo$est); kap_comp_lo_q5 <- .k1(.clo$lo); kap_comp_lo_q95 <- .k1(.clo$hi)
+kap_comp_hi <- .k1(.chi$est); kap_comp_hi_q5 <- .k1(.chi$lo); kap_comp_hi_q95 <- .k1(.chi$hi)
 en_kappa <- .k1(inl$en_kappa); no_kappa <- .k1(inl$no_kappa)
 en_sd    <- .k1(inl$en_sd);    no_sd    <- .k1(inl$no_sd)
 
