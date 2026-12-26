@@ -75,12 +75,49 @@ sep <- bind_rows(unname(unlist(recursive = FALSE, lapply(names(SETTINGS), functi
 ## 1.006-1.057 (was up to 1.329), and ess on the pooled hyperparameter 3300 (was 214).
 ## Medians are essentially unchanged, which is what confirms the earlier point estimates.
 mega <- NULL
+## pool_a3_cm (Dec 2026, corrected child key) is the same model again with the dataset means
+## sampled as averages over the sampled children and words (m_pool_cm.stan). Everything the
+## data inform then mixes well. What still mixes slowly is the gap between a dataset's sample
+## average and its population mean (Norwegian kappa_pop: rhat 1.03, ess 85). That gap does not
+## enter the likelihood, so pool_kappa_pop() below draws it exactly instead of relying on the
+## sampler, and the population kappa reported for the pooled rows comes from there.
+pf_cm <- file.path(SUMM, "pool_a3_cm.summary.rds")
 pf_c <- file.path(SUMM, "pool_a3_c.summary.rds")
-pf   <- if (file.exists(pf_c)) pf_c else file.path(SUMM, "pool_a3.summary.rds")
-POOL_VARIANT <- if (file.exists(pf_c)) "centred" else "non-centred"
+pf   <- if (file.exists(pf_cm)) pf_cm else if (file.exists(pf_c)) pf_c else file.path(SUMM, "pool_a3.summary.rds")
+POOL_VARIANT <- if (file.exists(pf_cm)) "centred, sample means" else if (file.exists(pf_c)) "centred" else "non-centred"
+
+## Population kappa for dataset d of the pooled fit, one value per saved draw.
+## In m_pool_cm.stan, kappa_pop = kappa_sample - mean_b, where u = (mean_a, mean_b, mean_d) are
+## the averages of the sampled children's two effects and of the words' difficulties. The
+## likelihood does not involve u. Given the other parameters its density is normal:
+##   (mean_a, mean_b) ~ N(0, Sigma_d / n_children),  mean_d ~ N(0, tau_d^2 / n_words),
+## times the priors on the population means mu_xi = mu_xi_s - mean_a + mean_d and
+## delta = delta_s - mean_b (normal, means -6 and 0, SD 5: 01b_fit_pool.R). So u can be drawn
+## directly. mu_xi_s was not saved; the mu_xi draw stands in for it, which moves kappa by
+## less than 0.001. Checked against the sampler's own kappa_pop: medians agree within 0.03
+## in all five datasets, which is the sampler's Monte Carlo error.
+pool_kappa_pop <- function(dr, sd0, d, prior_sd = 5, mu_xi_prior_mean = -6, delta_prior_mean = 0) {
+  g <- function(v) dr[[sprintf("%s[%d]", v, d)]]
+  n <- sum(sd0$child_ds == d); J <- sum(sd0$item_ds == d)
+  sa <- g("sigma_a"); sb <- g("sigma_b"); rho <- g("rho_ab"); tau <- g("tau_delta")
+  ds <- g("kappa_sample") - 1; mx <- g("mu_xi")
+  c1 <- c(-1, 0, 1); c2 <- c(0, -1, 0)
+  vapply(seq_along(ds), function(i) {
+    S <- matrix(c(sa[i]^2, rho[i]*sa[i]*sb[i], rho[i]*sa[i]*sb[i], sb[i]^2), 2)
+    P <- matrix(0, 3, 3); P[1:2, 1:2] <- n * solve(S); P[3, 3] <- J / tau[i]^2
+    P <- P + (tcrossprod(c1) + tcrossprod(c2)) / prior_sd^2
+    h <- -(c1 * (mx[i] - mu_xi_prior_mean) + c2 * (ds[i] - delta_prior_mean)) / prior_sd^2
+    V <- solve(P); u <- as.vector(V %*% h + t(chol(V)) %*% rnorm(3))
+    1 + ds[i] - u[2] }, 0.0)
+}
 pb <- file.path(BL, "bundle_pool_a3.rds")
 if (file.exists(pf) && file.exists(pb)) {
   s <- as.data.frame(readRDS(pf)); sd0 <- readRDS(pb)$stan_data
+  ## with the sample-means fit, kappa and its interval come from pool_kappa_pop(), and the
+  ## convergence check for kappa is on kappa_sample, the part the sampler has to get right
+  exact <- any(grepl("^kappa_sample\\[", s$variable))
+  KV <- if (exact) "kappa_sample" else "kappa_pop"
+  if (exact) { dr <- as.data.frame(readRDS(sub("summary", "draws", pf, fixed = TRUE))); set.seed(1) }
   gi <- function(v, i) s$median[s$variable == sprintf("%s[%d]", v, i)]
   ri <- function(v, i) s$rhat[s$variable == sprintf("%s[%d]", v, i)]
   ## dataset order in the pooled bundle -- carried by the bundle, not assumed
@@ -93,17 +130,19 @@ if (file.exists(pf) && file.exists(pb)) {
     ## remaining laggard is mu_xi[4], Norwegian's mean efficiency, which trades off against
     ## tau_delta[4] on a location ridge and is not reported here.
     qi <- function(v, q) { x <- s[[q]][s$variable == sprintf("%s[%d]", v, d)]; if (!length(x)) NA_real_ else x }
+    kq <- if (exact) unname(quantile(pool_kappa_pop(dr, sd0, d), c(.5, .05, .95))) else
+            c(gi("kappa_pop", d), qi("kappa_pop", "q5"), qi("kappa_pop", "q95"))
     data.frame(dataset = unname(DATASETS[slug]), setting = "mega (3+)",
                sigma_b_lo = qi("sigma_b", "q5"), sigma_b_hi = qi("sigma_b", "q95"),
-               kappa_lo = qi("kappa_pop", "q5"), kappa_hi = qi("kappa_pop", "q95"),
+               kappa_lo = kq[2], kappa_hi = kq[3],
                n_kids = sum(sd0$child_ds == d),
                n_admins = sum(sd0$child_ds[sd0$admin_to_child] == d),
                n_obs_fit = NA_real_,
-               kappa = gi("kappa_pop", d), sigma_a = gi("sigma_a", d),
+               kappa = kq[1], sigma_a = gi("sigma_a", d),
                sigma_b = gi("sigma_b", d), rho = gi("rho_ab", d),
                ## the mega has no M2 rung, so no ladder gap
                gap_m2_m3 = NA_real_, gap_se = NA_real_, n_obs_loo = NA_real_,
-               max_rhat = max(ri("kappa_pop", d), ri("sigma_a", d),
+               max_rhat = max(ri(KV, d), ri("sigma_a", d),
                               ri("sigma_b", d), ri("rho_ab", d)),
                row.names = NULL) }))
   ## the converged pooled hyperparameters -- the one genuinely new mega quantity
@@ -115,7 +154,7 @@ if (file.exists(pf) && file.exists(pb)) {
     ess_pop  = min(s$ess_bulk[s$variable %in% c("sigma_b_pop","sigma_a_pop")], na.rm=TRUE),
     variant  = POOL_VARIANT,
     ## worst rhat among the per-dataset quantities the SI reports
-    rhat_reported = max(s$rhat[grepl("^(sigma_b|kappa_pop|sigma_a|rho_ab)\\[", s$variable)], na.rm=TRUE))
+    rhat_reported = max(s$rhat[grepl(sprintf("^(sigma_b|%s|sigma_a|rho_ab)\\[", KV), s$variable)], na.rm=TRUE))
   cat(sprintf("  mega [%s]: sigma_b_pop = %.2f [%.2f, %.2f] (rhat %.3f); per-dataset medians match separate fits to +-1%%\n",
               POOL_VARIANT,
               gp("sigma_b_pop"), qp("sigma_b_pop","q5"), qp("sigma_b_pop","q95"),

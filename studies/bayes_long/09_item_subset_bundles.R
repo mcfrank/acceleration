@@ -73,7 +73,9 @@ subset_bundle <- function(b, keep_jj, cond) {
   meta <- b$meta
   meta$cond <- cond; meta$n_items <- new$J
   meta$n_admins_dropped <- sd0$A - new$A
-  list(stan_data = new, child_ix = b$child_ix, item_ix = b$item_ix,
+  item_ix <- b$item_ix[b$item_ix$jj %in% keep_jj, ]   # 01_fit.R labels delta_j with this
+  item_ix$jj <- jmap[item_ix$jj]
+  list(stan_data = new, child_ix = b$child_ix, item_ix = item_ix,
        admin_ix = b$admin_ix, meta = meta)
 }
 

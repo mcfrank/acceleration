@@ -566,6 +566,21 @@ cat(sprintf("Wrote %s\n", file.path(CACHE, "si_inline.rds")))
 ##            ceiling is the child's kappa_i. Child AGE is mapped to cumulative tokens
 ##            via the pooled input rate from studies/input_estimation (age = experience).
 fig6        <- readRDS(file.path(CACHE, "fig6_llm_slopes.rds"))
+## The children's rows of fig6$slopes (Fig 3A) were written once by the long paper's
+## build_cache.R, which is not in this repo, so they stayed at the sample that build saw.
+## They are the per-child kappa of the _a3 M3 fits, English datasets pooled and Norwegian
+## (Japanese is not shown). Refresh them from si_blups (section 5), so they follow the fits.
+KID_GROUP <- c("English (Thal)" = "Children (English)", "English (Smith)" = "Children (English)",
+               "English (Marchman)" = "Children (English)", "Norwegian" = "Children (Norwegian)")
+kid_rows <- si_blups |> filter(lang %in% names(KID_GROUP)) |>
+  transmute(label = unname(KID_GROUP[as.character(lang)]), category = "Children (this work)",
+            slope_natural = kappa, group = factor(label, levels = levels(fig6$slopes$group))) |>
+  arrange(group)
+stopifnot(!anyNA(kid_rows$group))
+fig6$slopes <- bind_rows(kid_rows, filter(fig6$slopes, category != "Children (this work)"))
+fig6$summary <- fig6$slopes |> group_by(group) |>
+  summarise(median = median(slope_natural), q025 = unname(quantile(slope_natural, .025)),
+            q975 = unname(quantile(slope_natural, .975)), n = n(), .groups = "drop")
 ladder      <- read_csv(here("fits", "llm", "ladder_bestval_finer.csv"), show_col_types = FALSE)
 scaling_bud <- ladder |>
   group_by(words) |> summarise(L = mean(surprisal), .groups = "drop") |> arrange(words)

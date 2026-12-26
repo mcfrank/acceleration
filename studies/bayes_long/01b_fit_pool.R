@@ -45,7 +45,7 @@ fit <- do.call(mod$sample, sargs)
 dg <- fit$diagnostic_summary()
 cat(sprintf("divergences: %d | max_treedepth: %d\n", sum(dg$num_divergent), sum(dg$num_max_treedepth)))
 
-SCALARS <- c("mu_xi","delta","kappa_pop","sigma_a","sigma_b","rho_ab","tau_delta",
+SCALARS <- c("mu_xi","delta","kappa_pop","kappa_sample","sigma_a","sigma_b","rho_ab","tau_delta",
              "m_a","m_b","s_a","s_b","sigma_a_pop","sigma_b_pop")
 summ <- fit$summary(intersect(SCALARS, fit$metadata()$stan_variables)); print(summ, n=100)
 
