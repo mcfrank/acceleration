@@ -902,13 +902,9 @@ ggplot(cc, aes(age, obs, colour = measure)) +
 #| tbl-cap: ""
 ## Same cache as fig-comprehension. Brackets are 90% intervals. M2 has one kappa for all children,
 ## so its interval says nothing about variation between children; the M3 rows do include it.
-## kappa/beta divides by the slope of word easiness on log frequency (nouns only), which cancels
-## the response scale. No frequency list for Japanese.
 ct_k <- si_comp$kappa |> dplyr::select(fit, measure, kappa) |>
   tidyr::pivot_wider(names_from = measure, values_from = kappa, names_prefix = "k_")
-ct_r <- si_comp$ratio |> dplyr::transmute(fit = paste(dataset, "m2"), measure, r = sprintf("%.1f [%.1f, %.1f]", est, lo, hi)) |>
-  tidyr::pivot_wider(names_from = measure, values_from = r, names_prefix = "r_")
-ct <- ct_k |> dplyr::left_join(ct_r, by = "fit") |>
+ct <- ct_k |>
   dplyr::mutate(dataset = sub(" .*", "", fit)) |> dplyr::left_join(si_comp$size, by = "dataset") |>
   dplyr::mutate(lang = factor(cmp_lang[sub("_.*", "", dataset)], cmp_lang), set = ifelse(grepl("_", dataset), sub(".*_", "", dataset), "main"),
                 set = factor(set, c("main", "a3", "clock6", "noqc", "floor5"))) |>
@@ -916,12 +912,11 @@ ct <- ct_k |> dplyr::left_join(ct_r, by = "fit") |>
 ct_n <- table(ct$set)
 
 names(ct_n) <- c("All children with 2+ forms (M2)", "Children with 3+ forms (M3)")
-ct |> dplyr::transmute(lang = as.character(lang), children, forms, items, k_u, k_p,
-                       r_u = ifelse(is.na(r_u), "", r_u), r_p = ifelse(is.na(r_p), "", r_p)) |>
-  knitr::kable(format = "latex", booktabs = TRUE, escape = FALSE, linesep = "", align = c("l", rep("r", 7)),
-               col.names = c("Dataset", "Children", "Forms", "Words", "understood", "produced", "understood", "produced")) |>
+ct |> dplyr::transmute(lang = as.character(lang), children, forms, items, k_u, k_p) |>
+  knitr::kable(format = "latex", booktabs = TRUE, escape = FALSE, linesep = "", align = c("l", rep("r", 5)),
+               col.names = c("Dataset", "Children", "Forms", "Words", "understood", "produced")) |>
   kableExtra::kable_styling(font_size = 8, latex_options = c("HOLD_position", "scale_down")) |>
-  kableExtra::add_header_above(c(" " = 4, "$\\\\kappa$" = 2, "$\\\\kappa/\\\\beta$, nouns" = 2), escape = FALSE) |>
+  kableExtra::add_header_above(c(" " = 4, "$\\\\kappa$" = 2), escape = FALSE) |>
   kableExtra::pack_rows(index = ct_n)
 ```
 
