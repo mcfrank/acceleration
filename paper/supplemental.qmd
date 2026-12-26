@@ -163,9 +163,10 @@ si_ds |>
   kableExtra::kable_styling(font_size = 9, latex_options = "HOLD_position")
 ```
 
-Fig. -@fig-qc shows the full spaghetti plots for each dataset, highlighting in red those observations that failed our quality check and were excluded. We speculate that these observations are due to either data entry issues or faulty correspondences between observations. Such issues occur frequently in archival datasets and affect only a small portion of our data. 
+<!-- Fig. -@fig-qc shows the full spaghetti plots for each dataset, highlighting in red those observations that failed our quality check and were excluded.  -->
+<!-- We speculate that these observations are due to data entry issues. Such issues occur frequently in archival datasets and affect only a small portion of our data.  -->
 
-```{r fig-qc}
+```{r fig-qc, include=FALSE}
 #| label: fig-qc
 #| fig-width: 11
 #| fig-height: 3.6
@@ -233,7 +234,7 @@ knitr::kable(tab |> select(Model, all_of(lang_order)), format = "latex", booktab
 
 ## Individual-level Cross-validation
 
-The model comparisons above report ELPD LOO values for held-out data from individual item-responses, which are nested within children. To assess the value of M3 (the accelerating accumulator) in making fully out-of-sample predictions, we designed a prospective test. As our data, we selected a subset of the Norwegian sample that included 371 children with $\geq 6$ longitudinal CDIs. We then fit models to the child's most recent $k$ observations and used these to predict the child's next administration (3 months later). This design avoids confounding data density with the gap between the fitted and predicted observations. 
+The model comparisons above report ELPD LOO values for held-out data from individual item-responses, which are nested within children. To assess the value of M3 (the accelerating accumulator) in making fully out-of-sample predictions, we designed a prospective test. As our data, we selected a subset of the Norwegian sample that included 348 children with $\geq 6$ longitudinal CDIs. We then fit models to the child's most recent $k$ observations and used these to predict the child's next administration (3 months later). This design avoids confounding data density with the gap between the fitted and predicted observations. 
 
 Results from this analysis are shown in @tbl-cv-depth. The result is very sensitive to the value of $k$ used. With $k=2$, the fixed slope model (M2) clearly predicts better because the per-child slope model (M3) fully parameterizes the two observations per child and absorbs measurement error as a result. This effect decreases as $k$ increases until the two models are tied by $k=5$. We expect that with even denser data, a separate slope parameter would lead to individually better fits, but in practice the single slope model makes acceptable predictions. 
 
@@ -241,7 +242,7 @@ Importantly, because both M2 and M3 contain a population acceleration parameter,
 
 ```{r tbl-cv-depth}
 #| label: tbl-cv-depth
-#| tbl-cap: "Prospective cross-validation for Norwegian children with at least six administrations (n = 371). Each row describes a model fit to k administrations and scored on the child's held-out final sitting. dELPD/child is the per-child difference in expected log predictive density, full model minus shared-slope model; negative favors the shared slope. sigma_b is the between-child acceleration SD in the training fit, against a full-data value of 5.65."
+#| tbl-cap: "Prospective cross-validation for Norwegian children with at least six administrations (n = 348). Each row describes a model fit to k administrations and scored on the child's held-out final sitting. dELPD/child is the per-child difference in expected log predictive density, full model minus shared-slope model; negative favors the shared slope. sigma_b is the between-child acceleration SD in the training fit, against a full-data value of 5.65."
 ## Both ladders, stacked. The 'recent' (last-k) one is the interpretable test; 'earliest'
 ## (first-k) is shown because the contrast isolates how much of the cost is extrapolation
 ## distance rather than flexibility.
@@ -654,7 +655,7 @@ ggplot(pts, aes(age, log_input)) +
 
 ## Age of Acquisition in the Pure Accumulator Model
 
-Figure 2 in the main text converts each word's fitted difficulty into an estimated number of cumulative exposures at the age it is acquired. Since later-acquired words are also rarer, here we ask whether that frequency change would be sufficient to produce the observed relationship between cumulative exposure and age of acquisition. 
+Figure 2A in the main text converts each word's fitted difficulty into an estimated number of cumulative exposures at the age it is acquired. Since later-acquired words are also rarer, here we ask whether that frequency change would be sufficient to produce the observed relationship between cumulative exposure and age of acquisition. 
 
 Fig. -@fig-aoa-m0 shows the same relationship, but comparing age of acquisition estimates between M3 (the accelerating accumulator) and M0 (the pure accumulator). The pure accumulator does not reproduce either the scale or the slope of the relationship (@tbl-aoa-m0). Within every word class, the slope of the relationship is substantially shallower in M0 than M3, and the M0 forces the fitted difficulties to spread acquisition across 5 to 254 months, against 14 to 35 months for the accelerating model and 8 to 36 months of actual observation.
 
