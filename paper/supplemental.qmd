@@ -166,8 +166,7 @@ si_ds |>
 <!-- Fig. -@fig-qc shows the full spaghetti plots for each dataset, highlighting in red those observations that failed our quality check and were excluded.  -->
 <!-- We speculate that these observations are due to data entry issues. Such issues occur frequently in archival datasets and affect only a small portion of our data.  -->
 
-```{r fig-qc, include=FALSE}
-#| label: fig-qc
+```{r fig-qc-removed, include=FALSE}
 #| fig-width: 11
 #| fig-height: 3.6
 #| fig-cap: "Data-quality exclusions. Red lines show children excluded from the analysis entirely, with red dots marking flagged administrations; gray lines are a random sample of retained children, shown for reference."
@@ -913,10 +912,10 @@ ct <- ct_k |> dplyr::left_join(ct_r, by = "fit") |>
   dplyr::mutate(dataset = sub(" .*", "", fit)) |> dplyr::left_join(si_comp$size, by = "dataset") |>
   dplyr::mutate(lang = factor(cmp_lang[sub("_.*", "", dataset)], cmp_lang), set = ifelse(grepl("_", dataset), sub(".*_", "", dataset), "main"),
                 set = factor(set, c("main", "a3", "clock6", "noqc", "floor5"))) |>
-  dplyr::arrange(set, lang)
+    dplyr::arrange(set, lang) |> dplyr::filter(set %in% c("main", "a3")) |> droplevels()
 ct_n <- table(ct$set)
-names(ct_n) <- c("All children with 2+ forms (M2)", "Children with 3+ forms (M3)", "Experience counted from 6 months (M2)",
-                 "No data-quality exclusions (M2)", "Words produced on at least 5% of forms (M2)")
+
+names(ct_n) <- c("All children with 2+ forms (M2)", "Children with 3+ forms (M3)")
 ct |> dplyr::transmute(lang = as.character(lang), children, forms, items, k_u, k_p,
                        r_u = ifelse(is.na(r_u), "", r_u), r_p = ifelse(is.na(r_p), "", r_p)) |>
   knitr::kable(format = "latex", booktabs = TRUE, escape = FALSE, linesep = "", align = c("l", rep("r", 7)),
