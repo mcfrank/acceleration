@@ -517,6 +517,90 @@ ggplot(d, aes(sd_ratio, kappa_ratio, colour = lang, shape = kind)) +
         legend.spacing.y = unit(0, "pt"), panel.grid.minor = element_blank())
 ```
 
+<!--
+AI GENERATED (Claude Fable 5.2, 29 Dec 2026). Draft for Mike to rewrite: not reviewed, not part of the paper.
+SECTION: comprehension. Numbers are typed from the paper's caches as of this date; check them against the rendered tables.
+
+SUGGESTED HEADER
+
+## Acceleration in Comprehension
+
+SUGGESTED TEXT
+
+The main text models word production. To test whether acceleration is specific to producing words, we fit the same models to parent reports of comprehension. Comprehension is reported only on the Words & Gestures form of the CDI, which is used with younger children, so these analyses cover a narrower age range (8 to 20 months) and three of our five datasets: English (Thal), Norwegian, and Japanese. English (Smith) has no comprehension data, and English (Marchman) has too few children with repeated Words & Gestures forms.
+
+For each dataset we scored the same children, forms, and words twice, once as understood and once as produced; every word that was produced was also counted as understood. The data-quality filter described in the Methods was applied to both measures, and a form that failed on either measure was removed from both. Because these children are younger than those in the main analysis, we compare comprehension with production in the same sample rather than with the main-text estimates. We fit M0 and M2 to all three datasets. Children in the English (Thal) dataset contributed two forms each, so we fit M3 only to the Norwegian and Japanese children with three or more forms.
+
+Fig. -@fig-comprehension shows the observed proportions of words understood and produced along with the fitted models. The pure accumulator (M0) fit poorly for both measures, predicting too many words at the youngest ages and too few at the oldest. Table -@tbl-comprehension gives the estimates of $\kappa$. For words understood, $\kappa$ was between 7.1 and 7.7 across datasets and models, far above the pure-accumulator value of 1. Estimates for words produced by the same children were higher (9.4 to 11.8), so that $\kappa$ for comprehension was 60 to 81% of $\kappa$ for production.
+
+These estimates rest on parent report, and parents may judge whether a child understands a word more liberally as the child gets older. Our data cannot rule this possibility out.
+-->
+
+<!--
+AI GENERATED (Claude Fable 5.2, 29 Dec 2026). Draft for Mike to rewrite: not reviewed, not part of the paper.
+CAPTION for fig-comprehension.
+
+Growth in words understood and words produced for the same children on Words & Gestures forms. Points show the observed mean proportion of words at each age (ages with at least 15 forms). Solid lines show the accelerating model with a single acceleration parameter for all children (M2) and dashed lines show the pure accumulator (M0, $\kappa = 1$); both are evaluated on the forms observed at each age.
+-->
+
+```{r fig-comprehension, fig.width=7, fig.height=3.5}
+#| label: fig-comprehension
+#| fig-cap: ""
+## Built from paper/cache/si_comprehension.rds (studies/bayes_long/15_comprehension_compare.R).
+## Words & Gestures forms only: the SAME children, forms and items, scored once as understood
+## and once as produced. Average proportion of words by age: points observed (ages with 15+
+## forms; the two Thal waves are 13 and 16 months), solid M2 (shared kappa, child intercepts), dashed M0 (kappa = 1). Both models are
+## evaluated on the forms actually observed at each age.
+cmp_lang <- c(thal = "English (Thal)", norwegian = "Norwegian", japanese = "Japanese")
+cmp_lab  <- c(u = "understood", p = "produced")
+cmp_pal  <- c(understood = "#009E73", produced = "#D55E00")
+cmp_theme <- theme_minimal(base_size = 10) +
+  theme(panel.grid.minor = element_blank(), strip.text = element_text(face = "bold"), legend.position = "bottom")
+cc <- si_comp$curves |> dplyr::filter(n >= 15) |>
+  dplyr::mutate(lang = factor(cmp_lang[dataset], cmp_lang), measure = factor(cmp_lab[measure], cmp_lab))
+cl <- tidyr::pivot_longer(cc, c(M2, M0), names_to = "model", values_to = "fit") |>
+  dplyr::mutate(model = factor(ifelse(model == "M2", "accelerating (M2)", "pure accumulator (M0)"),
+                               c("accelerating (M2)", "pure accumulator (M0)")))
+ggplot(cc, aes(age, obs, colour = measure)) +
+  geom_line(data = cl, aes(y = fit, linetype = model), linewidth = 0.6) +
+  geom_point(aes(shape = measure), size = 1.6) +
+  facet_wrap(~lang) +
+  scale_colour_manual(values = cmp_pal, name = NULL) + scale_shape_manual(values = c(16, 17), name = NULL) +
+  scale_linetype_manual(values = c("solid", "22"), name = NULL) +
+  scale_x_continuous(breaks = seq(8, 20, 4)) +
+  labs(x = "age (months)", y = "proportion of words") + cmp_theme
+```
+
+<!--
+AI GENERATED (Claude Fable 5.2, 29 Dec 2026). Draft for Mike to rewrite: not reviewed, not part of the paper.
+CAPTION for tbl-comprehension.
+
+Acceleration ($\kappa$) for words understood and words produced, estimated on the same children, forms, and words from Words & Gestures forms. Brackets give 90% intervals. M2 estimates a single $\kappa$ for all children, so its intervals do not include uncertainty about which children were sampled; the M3 intervals do.
+-->
+
+```{r tbl-comprehension}
+#| label: tbl-comprehension
+#| tbl-cap: ""
+## Same cache as fig-comprehension. Brackets are 90% intervals. M2 has one kappa for all children,
+## so its interval says nothing about variation between children; the M3 rows do include it.
+ct_k <- si_comp$kappa |> dplyr::select(fit, measure, kappa) |>
+  tidyr::pivot_wider(names_from = measure, values_from = kappa, names_prefix = "k_")
+ct <- ct_k |>
+  dplyr::mutate(dataset = sub(" .*", "", fit)) |> dplyr::left_join(si_comp$size, by = "dataset") |>
+  dplyr::mutate(lang = factor(cmp_lang[sub("_.*", "", dataset)], cmp_lang), set = ifelse(grepl("_", dataset), sub(".*_", "", dataset), "main"),
+                set = factor(set, c("main", "a3", "clock6", "noqc", "floor5"))) |>
+    dplyr::arrange(set, lang) |> dplyr::filter(set %in% c("main", "a3")) |> droplevels()
+ct_n <- table(ct$set)
+
+names(ct_n) <- c("All children with 2+ forms (M2)", "Children with 3+ forms (M3)")
+ct |> dplyr::transmute(lang = as.character(lang), children, forms, items, k_u, k_p) |>
+  knitr::kable(format = "latex", booktabs = TRUE, escape = FALSE, linesep = "", align = c("l", rep("r", 5)),
+               col.names = c("Dataset", "Children", "Forms", "Words", "understood", "produced")) |>
+  kableExtra::kable_styling(font_size = 8, latex_options = c("HOLD_position", "scale_down")) |>
+  kableExtra::add_header_above(c(" " = 4, "$\\\\kappa$" = 2), escape = FALSE) |>
+  kableExtra::pack_rows(index = ct_n)
+```
+
 ## Variation in Acceleration
 
 ```{r blup-prep, include=FALSE}
@@ -705,6 +789,74 @@ si_f2m0$slopes |>
   kableExtra::kable_styling(font_size = 9, latex_options = "HOLD_position")
 ```
 
+<!--
+AI GENERATED (Claude Fable 5.2, 29 Dec 2026). Draft for Mike to rewrite: not reviewed, not part of the paper.
+SECTION: exposures at acquisition in language models. Numbers are typed from the paper's caches as of this date; check them against the rendered tables.
+
+SUGGESTED HEADER
+
+## Exposures at Acquisition in Language Models
+
+SUGGESTED TEXT
+
+In the main text, we show that children need fewer exposures to acquire later-learned words. Here we ask whether the same is true of LMs.
+
+An LM has no moment of first production, so we need an operational definition of when it has acquired a word. We defined a word as acquired at the training set size at which its surprisal in held-out contexts, averaged across seeds, first fell below 6 nats (that is, when the model first gave the word a probability above 1/400 in context), interpolating between the training set sizes in our developmental sequence. Exposures at acquisition are this training set size multiplied by the word's probability in the training corpus. Words that were already below the threshold at the smallest training set size, or that never reached it, could not be dated and were excluded. We used a fixed threshold rather than the midpoint of the fitted sigmoid because midpoints were unreliable for individual words in the developmental sequence: the split-half correlation across seeds was 0.36, against 0.97 for the threshold. Noise in the acquisition point enters both axes of this analysis and biases the slope towards +1.
+
+Fig. -@fig-lm-exposures shows the result. In contrast to children, words that the models acquired later had been seen more often, not less. Table -@tbl-lm-acquisition summarizes this relationship as the slope of log exposures on log input at acquisition, estimated within word class. The slope was -4.07 for children and +0.30 for the developmental sequence.
+
+This slope has a simple interpretation. Let $\kappa$ be the return to a log unit of input and $\beta$ the return to a log unit of word frequency. The slope is then $1 - (\kappa/\beta) R^2$, where $R^2$ is the proportion of variance in log acquisition point that log frequency explains within word class. For a learner who gains the same amount from an exposure whether it arrives through more input or through higher frequency ($\kappa = \beta$), the slope cannot be negative. A strongly negative slope means that later input counts for more. Because any rescaling of the response cancels from $\kappa/\beta$, the slope can be compared between children (logits) and LMs (surprisal).
+
+The sign of the LM slope did not depend on our choices. It was positive for thresholds of 5 and 7 nats (+0.42 and +0.12), for a threshold set 2 nats below each word's unigram surprisal (+0.79), across checkpoints within a training run (+0.39), and for models trained on BabyLM and ClimbMix (+0.66 and +0.86, although only 27 and 81 words could be dated in those corpora). The children's slope was unchanged when we substituted word frequencies from the LM training corpus (-4.03). The one unstable estimate used sigmoid midpoints in the developmental sequence (+0.45, and -0.09 after correction for unreliability), where acquisition points were too noisy to interpret. The size of the LM slope varied with the threshold, so we interpret only its sign.
+-->
+
+<!--
+AI GENERATED (Claude Fable 5.2, 29 Dec 2026). Draft for Mike to rewrite: not reviewed, not part of the paper.
+CAPTION for fig-lm-exposures.
+
+Exposures at acquisition for LMs, for comparison with Fig. 2 of the main text. Each point is a word, plotted by the training set size at which its surprisal (averaged across ten seeds) first fell below 6 nats in the developmental sequence, and by the number of times it had occurred in the training data at that point. Panels show word classes; gray points show words from all classes; lines are linear fits with 95% confidence bands. The y-axis range matches Fig. 2.
+-->
+
+```{r fig-lm-exposures, fig.width=7, fig.height=2.4}
+#| label: fig-lm-exposures
+#| fig-cap: ""
+## Moved from main-text Fig 2B (2026-12). The language-model parallel to main-text Fig 2:
+## exposures to a word by the training budget at which the ladder acquires it, one panel per
+## word class. D_50 is the budget at which a word's surprisal first drops below 6 nats (why,
+## and the alternatives: studies/llm/lm_acquisition.R and tbl-lm-acquisition, next). Drawn
+## by the same function and on the same y-range as Fig 2 (acq_panel(), paper/_helpers.R).
+acq_panel(acq_in_y(fig2_lm$items), "D_50", "Language models") +
+  scale_x_log10(breaks = c(1e6, 3e6, 1e7), labels = c("1M", "3M", "10M")) +
+  labs(x = "Training words when surprisal drops below threshold", y = "Language models:\nexposures at acquisition") +
+  guides(linetype = "none")
+```
+
+<!--
+AI GENERATED (Claude Fable 5.2, 29 Dec 2026). Draft for Mike to rewrite: not reviewed, not part of the paper.
+CAPTION for tbl-lm-acquisition.
+
+Exposures at acquisition for children and LMs under alternative definitions of acquisition. Words: the number of words that could be dated. Input $\sim$ frequency: the slope of log acquisition point (age for children, training words for LMs) on log word frequency. Exposures $\sim$ input: the slope of log exposures at acquisition on log acquisition point. Both are common slopes within word class, with 95% bootstrap intervals over words. Split-half $r$: the within-class correlation between log acquisition points estimated from two random halves of the training seeds. Corrected: the exposures slope after correcting for this unreliability. "Ladder" rows use the developmental sequence; "training run" rows use checkpoints within runs on the full dataset; "first pass" uses only the first epoch, before any data are repeated; "curve midpoint" dates each word by the midpoint of its fitted four-parameter logistic. The second row recomputes the children's slopes with word frequencies from the LM training corpus.
+-->
+
+```{r tbl-lm-acquisition}
+#| label: tbl-lm-acquisition
+#| tbl-cap: ""
+## Robustness of fig-lm-exposures, from paper/cache/fig2_lm.rds (studies/llm/lm_acquisition.R, which
+## defines both slopes). Common slope within word class, class intercepts; intervals are
+## 95% bootstrap over words. r and the corrected slope come from split halves of the seeds;
+## the correction removes seed noise, which sits on both axes and pulls the slope toward +1.
+## The cached label of the plotted measure still says "(Fig 2B)", where the figure used to be.
+fig2_lm$checks |>
+  dplyr::transmute(set = sub("Fig 2B", paste("Fig.", .si_labels[["fig-lm-exposures"]]), set, fixed = TRUE), n, b = sprintf("%+.2f [%+.2f, %+.2f]", b, b_lo, b_hi),
+                   e = sprintf("%+.2f [%+.2f, %+.2f]", e, e_lo, e_hi),
+                   r = ifelse(is.na(r), "", sprintf("%.2f", r)),
+                   e_corr = ifelse(is.na(e_corr), "", sprintf("%+.2f", e_corr))) |>
+  knitr::kable(format = "latex", booktabs = TRUE, escape = FALSE, align = c("l", "r", "r", "r", "r", "r"), linesep = "",
+               col.names = c("Learner and measure", "words", "input $\\sim$ frequency",
+                             "exposures $\\sim$ input", "split-half $r$", "corrected")) |>
+  kableExtra::kable_styling(font_size = 8, latex_options = c("HOLD_position", "scale_down"))
+```
+
 ## Matched Estimation of Acceleration
 
 One potential objection to the comparison of children and LMs in the main text is that the estimators are different in two ways. First, the estimator for children is Rasch-based, while the model from @chang2022 is a four-parameter logistic. Second, and perhaps more saliently, the child estimator is for $\kappa$ across children, while the LM estimator is across words. 
@@ -781,250 +933,6 @@ knitr::kable(p4, format = "latex", booktabs = TRUE, escape = FALSE,
              col.names = c("Sample", "words fitted", "$\\kappa$ raw [IQR]",
                            "recovery", "$\\kappa$ corrected", "$\\kappa$ (M3)")) |>
   kableExtra::kable_styling(font_size = 9, latex_options = "HOLD_position")
-```
-
-## Other Architectures
-
-The acceleration results we report in the main text are not specific to our choice of the GPT-2 architecture. We re-analyze the published fits of @chang2022. Fig. -@fig-si-cb-arch shows a similar distribution of per-word $\kappa$ values for the four different architectures reported in that study, which were trained on standard LM corpora rather than child-directed input. 
-
-```{r fig-si-cb-arch, fig.width=6.5, fig.height=4}
-#| label: fig-si-cb-arch
-#| fig-cap: "Per-word acquisition slopes for the four architectures studied in Chang & Bergen (2022) -- BERT, GPT-2, BiLSTM, LSTM -- trained on BookCorpus + WikiText-103. CHILDES-trained GPT-2 models (training axis) are overlaid in gray."
-
-# Data: build_cache.R §6 (fig6_llm_slopes.rds: slopes_cb_arch + slopes).
-cb   <- llm_slopes$slopes_cb_arch
-ours <- llm_slopes$slopes |>
-  dplyr::filter(group == "LMs: CHILDES (training)") |>
-  dplyr::transmute(arch = "GPT-2 / CHILDES (this work)", slope_natural)
-arch_pal <- c("BERT"="#7b3294","GPT-2"="#c2a5cf","BiLSTM"="#a6dba0","LSTM"="#008837",
-              "GPT-2 / CHILDES (this work)"="grey35")
-ggplot(dplyr::bind_rows(cb, ours), aes(slope_natural, colour=arch, fill=arch)) +
-  geom_density(alpha=0.15, linewidth=0.6) +
-  geom_vline(xintercept=1, linetype="dashed", colour="grey55", linewidth=0.4) +
-  annotate("text", x=1.15, y=Inf, hjust=0, vjust=1.5, size=2.8, colour="grey45",
-           label="kappa = 1 (unit accumulator)") +
-  scale_colour_manual(values=arch_pal, name=NULL) +
-  scale_fill_manual(values=arch_pal, name=NULL) +
-  coord_cartesian(xlim=c(0,4)) +
-  labs(x="per-word kappa: sigmoid slope on log(experience)", y="density") +
-  theme_minimal(base_size=10) +
-  theme(legend.position=c(0.78,0.72), legend.text=element_text(size=7.5),
-        legend.background=element_rect(fill="white", colour=NA))
-```
-
-<!--
-AI GENERATED (Claude Fable 5.2, 29 Dec 2026). Draft for Mike to rewrite: not reviewed, not part of the paper.
-SECTION: variability. Numbers are typed from the paper's caches as of this date; check them against the rendered tables.
-
-SUGGESTED HEADER
-
-## Variability in Acceleration Across Learners
-
-SUGGESTED TEXT
-
-Children differ widely from one another in their acceleration. To ask whether LMs show comparable variability, we computed one acceleration value for each learner. For children, this value is the fitted $\kappa_i$ from M3. For LMs, we treated each developmental sequence (one random seed, trained at every dataset size) as a learner and took the median of its per-word $\kappa$ values.
-
-LM learners can differ in their random seed and in their training data. The ten CHILDES developmental sequences differ only in seed. To vary the training data as well, we trained developmental sequences on three disjoint 24M-word subsets of each of two further corpora, BabyLM and ClimbMix, with eight seeds per subset (24 sequences per corpus).
-
-Fig. -@fig-variability shows the result. The coefficient of variation in acceleration was 31% for English-learning children and 42% for Norwegian-learning children. It was 8% across CHILDES models that differed only in seed, and 23% (BabyLM) and 15% (ClimbMix) across models that also differed in their training data. No LM learner had a median $\kappa$ above 3. Random seeds and data subsets are not an analogue of the differences between children, however, so we treat this comparison as descriptive.
--->
-
-<!--
-AI GENERATED (Claude Fable 5.2, 29 Dec 2026). Draft for Mike to rewrite: not reviewed, not part of the paper.
-CAPTION for fig-variability.
-
-Variability in acceleration across learners. Each point is one learner: a child (fitted $\kappa_i$ from M3, with the three English datasets pooled) or one LM developmental sequence (median per-word $\kappa$). CHILDES models are 10 random seeds; BabyLM and ClimbMix models are 8 seeds on each of 3 disjoint 24M-word subsets. Vertical bars show medians and the dashed line marks the pure accumulator ($\kappa = 1$). Labels give the coefficient of variation with a 95% bootstrap interval over learners. The x-axis is logarithmic; 6 of 1,668 children with fitted $\kappa_i \leq 0$ are not plotted but are included in the coefficient of variation.
--->
-
-```{r fig-variability, fig.width=6.5, fig.height=3.4}
-#| label: fig-variability
-#| fig-cap: ""
-## Moved from main-text Fig 3B (2026-12). Between-learner VARIABILITY in developmental kappa. Each point = one
-## learner: a child (fitted kappa_i) or one LM training run (per-ladder median
-## per-word kappa; CHILDES = 10 seeds, BabyLM / ClimbMix = 3 disjoint subsets x
-## 8 seeds each -- the composition control). CV annotations quantify dispersion.
-## Same warm/cool split as slope_pal. The previous set measured dE 11.1 under simulated
-## deuteranopia -- its worst pair was genuinely confusable -- against 17.6 here.
-vpal <- c("Children (English)"="#D55E00","Children (Norwegian)"="#E69F00",
-          "LMs: CHILDES"="#0072B2","LMs: BabyLM"="#56B4E9","LMs: ClimbMix"="#CC79A7")
-## Use the cached bootstrap CIs (build_cache_short.R) rather than recomputing the bare
-## point estimate: a CV from 8-10 seeds, with both mean and variance estimated from fitted
-## kappa, is unstable, so the interval is the honest summary. Resampled over learners
-## within population.
-## Labels are right-aligned in a gutter beyond every row's data: the children's clouds
-## reach ~55 while the LM rows stop near 3, so the axis is extended to leave clear space
-## on the right. A log axis absorbs the extra decade cheaply, and one shared alignment
-## reads better than five ragged ones.
-lab_cv <- llm_slopes$vary_cv |>
-  mutate(lab = sprintf("%.0f%% [%.0f-%.0f]", cv, cv_lo, cv_hi))
-# CV is computed on ALL learners; the log axis display drops the handful of
-# children whose posterior-median kappa_i is non-positive (6 of 1,668).
-ggplot(llm_slopes$vary |> dplyr::filter(kappa > 0),
-             aes(kappa, forcats::fct_rev(population), colour=population)) +
-  geom_jitter(position=position_jitter(height=0.22, seed=1), alpha=0.25, size=0.9) +
-  stat_summary(fun=median, geom="crossbar", width=0.5, linewidth=0.5, colour="grey20") +
-  geom_text(data=lab_cv, aes(x=380, y=forcats::fct_rev(population), label=lab),
-            inherit.aes=FALSE, size=3.0, hjust=1, colour="grey30") +
-  geom_vline(xintercept=1, linetype="dashed", colour="grey55", linewidth=0.4) +
-  scale_x_log10(breaks=c(0.5,1,2,5,10,20,50)) +
-  scale_colour_manual(values=vpal, guide="none") +
-  coord_cartesian(xlim=c(0.4,400)) +
-  labs(subtitle="Variability in acceleration",
-       x="developmental kappa (log scale)", y=NULL) +
-  theme_minimal(base_size=11) +
-  theme(plot.subtitle=element_text(face="bold"), panel.grid.minor=element_blank())
-```
-
-<!--
-AI GENERATED (Claude Fable 5.2, 29 Dec 2026). Draft for Mike to rewrite: not reviewed, not part of the paper.
-SECTION: exposures at acquisition in language models. Numbers are typed from the paper's caches as of this date; check them against the rendered tables.
-
-SUGGESTED HEADER
-
-## Exposures at Acquisition in Language Models
-
-SUGGESTED TEXT
-
-In the main text, we show that children need fewer exposures to acquire later-learned words. Here we ask whether the same is true of LMs.
-
-An LM has no moment of first production, so we need an operational definition of when it has acquired a word. We defined a word as acquired at the training set size at which its surprisal in held-out contexts, averaged across seeds, first fell below 6 nats (that is, when the model first gave the word a probability above 1/400 in context), interpolating between the training set sizes in our developmental sequence. Exposures at acquisition are this training set size multiplied by the word's probability in the training corpus. Words that were already below the threshold at the smallest training set size, or that never reached it, could not be dated and were excluded. We used a fixed threshold rather than the midpoint of the fitted sigmoid because midpoints were unreliable for individual words in the developmental sequence: the split-half correlation across seeds was 0.36, against 0.97 for the threshold. Noise in the acquisition point enters both axes of this analysis and biases the slope towards +1.
-
-Fig. -@fig-lm-exposures shows the result. In contrast to children, words that the models acquired later had been seen more often, not less. Table -@tbl-lm-acquisition summarizes this relationship as the slope of log exposures on log input at acquisition, estimated within word class. The slope was -4.07 for children and +0.30 for the developmental sequence.
-
-This slope has a simple interpretation. Let $\kappa$ be the return to a log unit of input and $\beta$ the return to a log unit of word frequency. The slope is then $1 - (\kappa/\beta) R^2$, where $R^2$ is the proportion of variance in log acquisition point that log frequency explains within word class. For a learner who gains the same amount from an exposure whether it arrives through more input or through higher frequency ($\kappa = \beta$), the slope cannot be negative. A strongly negative slope means that later input counts for more. Because any rescaling of the response cancels from $\kappa/\beta$, the slope can be compared between children (logits) and LMs (surprisal).
-
-The sign of the LM slope did not depend on our choices. It was positive for thresholds of 5 and 7 nats (+0.42 and +0.12), for a threshold set 2 nats below each word's unigram surprisal (+0.79), across checkpoints within a training run (+0.39), and for models trained on BabyLM and ClimbMix (+0.66 and +0.86, although only 27 and 81 words could be dated in those corpora). The children's slope was unchanged when we substituted word frequencies from the LM training corpus (-4.03). The one unstable estimate used sigmoid midpoints in the developmental sequence (+0.45, and -0.09 after correction for unreliability), where acquisition points were too noisy to interpret. The size of the LM slope varied with the threshold, so we interpret only its sign.
--->
-
-<!--
-AI GENERATED (Claude Fable 5.2, 29 Dec 2026). Draft for Mike to rewrite: not reviewed, not part of the paper.
-CAPTION for fig-lm-exposures.
-
-Exposures at acquisition for LMs, for comparison with Fig. 2 of the main text. Each point is a word, plotted by the training set size at which its surprisal (averaged across ten seeds) first fell below 6 nats in the developmental sequence, and by the number of times it had occurred in the training data at that point. Panels show word classes; gray points show words from all classes; lines are linear fits with 95% confidence bands. The y-axis range matches Fig. 2.
--->
-
-```{r fig-lm-exposures, fig.width=7, fig.height=2.4}
-#| label: fig-lm-exposures
-#| fig-cap: ""
-## Moved from main-text Fig 2B (2026-12). The language-model parallel to main-text Fig 2:
-## exposures to a word by the training budget at which the ladder acquires it, one panel per
-## word class. D_50 is the budget at which a word's surprisal first drops below 6 nats (why,
-## and the alternatives: studies/llm/lm_acquisition.R and tbl-lm-acquisition, next). Drawn
-## by the same function and on the same y-range as Fig 2 (acq_panel(), paper/_helpers.R).
-acq_panel(acq_in_y(fig2_lm$items), "D_50", "Language models") +
-  scale_x_log10(breaks = c(1e6, 3e6, 1e7), labels = c("1M", "3M", "10M")) +
-  labs(x = "Training words when surprisal drops below threshold", y = "Language models:\nexposures at acquisition") +
-  guides(linetype = "none")
-```
-
-<!--
-AI GENERATED (Claude Fable 5.2, 29 Dec 2026). Draft for Mike to rewrite: not reviewed, not part of the paper.
-CAPTION for tbl-lm-acquisition.
-
-Exposures at acquisition for children and LMs under alternative definitions of acquisition. Words: the number of words that could be dated. Input $\sim$ frequency: the slope of log acquisition point (age for children, training words for LMs) on log word frequency. Exposures $\sim$ input: the slope of log exposures at acquisition on log acquisition point. Both are common slopes within word class, with 95% bootstrap intervals over words. Split-half $r$: the within-class correlation between log acquisition points estimated from two random halves of the training seeds. Corrected: the exposures slope after correcting for this unreliability. "Ladder" rows use the developmental sequence; "training run" rows use checkpoints within runs on the full dataset; "first pass" uses only the first epoch, before any data are repeated; "curve midpoint" dates each word by the midpoint of its fitted four-parameter logistic. The second row recomputes the children's slopes with word frequencies from the LM training corpus.
--->
-
-```{r tbl-lm-acquisition}
-#| label: tbl-lm-acquisition
-#| tbl-cap: ""
-## Robustness of fig-lm-exposures, from paper/cache/fig2_lm.rds (studies/llm/lm_acquisition.R, which
-## defines both slopes). Common slope within word class, class intercepts; intervals are
-## 95% bootstrap over words. r and the corrected slope come from split halves of the seeds;
-## the correction removes seed noise, which sits on both axes and pulls the slope toward +1.
-## The cached label of the plotted measure still says "(Fig 2B)", where the figure used to be.
-fig2_lm$checks |>
-  dplyr::transmute(set = sub("Fig 2B", paste("Fig.", .si_labels[["fig-lm-exposures"]]), set, fixed = TRUE), n, b = sprintf("%+.2f [%+.2f, %+.2f]", b, b_lo, b_hi),
-                   e = sprintf("%+.2f [%+.2f, %+.2f]", e, e_lo, e_hi),
-                   r = ifelse(is.na(r), "", sprintf("%.2f", r)),
-                   e_corr = ifelse(is.na(e_corr), "", sprintf("%+.2f", e_corr))) |>
-  knitr::kable(format = "latex", booktabs = TRUE, escape = FALSE, align = c("l", "r", "r", "r", "r", "r"), linesep = "",
-               col.names = c("Learner and measure", "words", "input $\\sim$ frequency",
-                             "exposures $\\sim$ input", "split-half $r$", "corrected")) |>
-  kableExtra::kable_styling(font_size = 8, latex_options = c("HOLD_position", "scale_down"))
-```
-
-<!--
-AI GENERATED (Claude Fable 5.2, 29 Dec 2026). Draft for Mike to rewrite: not reviewed, not part of the paper.
-SECTION: comprehension. Numbers are typed from the paper's caches as of this date; check them against the rendered tables.
-
-SUGGESTED HEADER
-
-## Acceleration in Comprehension
-
-SUGGESTED TEXT
-
-The main text models word production. To test whether acceleration is specific to producing words, we fit the same models to parent reports of comprehension. Comprehension is reported only on the Words & Gestures form of the CDI, which is used with younger children, so these analyses cover a narrower age range (8 to 20 months) and three of our five datasets: English (Thal), Norwegian, and Japanese. English (Smith) has no comprehension data, and English (Marchman) has too few children with repeated Words & Gestures forms.
-
-For each dataset we scored the same children, forms, and words twice, once as understood and once as produced; every word that was produced was also counted as understood. The data-quality filter described in the Methods was applied to both measures, and a form that failed on either measure was removed from both. Because these children are younger than those in the main analysis, we compare comprehension with production in the same sample rather than with the main-text estimates. We fit M0 and M2 to all three datasets. Children in the English (Thal) dataset contributed two forms each, so we fit M3 only to the Norwegian and Japanese children with three or more forms.
-
-Fig. -@fig-comprehension shows the observed proportions of words understood and produced along with the fitted models. The pure accumulator (M0) fit poorly for both measures, predicting too many words at the youngest ages and too few at the oldest. Table -@tbl-comprehension gives the estimates of $\kappa$. For words understood, $\kappa$ was between 7.1 and 7.7 across datasets and models, far above the pure-accumulator value of 1. Estimates for words produced by the same children were higher (9.4 to 11.8), so that $\kappa$ for comprehension was 60 to 81% of $\kappa$ for production.
-
-These estimates rest on parent report, and parents may judge whether a child understands a word more liberally as the child gets older. Our data cannot rule this possibility out.
--->
-
-<!--
-AI GENERATED (Claude Fable 5.2, 29 Dec 2026). Draft for Mike to rewrite: not reviewed, not part of the paper.
-CAPTION for fig-comprehension.
-
-Growth in words understood and words produced for the same children on Words & Gestures forms. Points show the observed mean proportion of words at each age (ages with at least 15 forms). Solid lines show the accelerating model with a single acceleration parameter for all children (M2) and dashed lines show the pure accumulator (M0, $\kappa = 1$); both are evaluated on the forms observed at each age.
--->
-
-```{r fig-comprehension, fig.width=7, fig.height=3.5}
-#| label: fig-comprehension
-#| fig-cap: ""
-## Built from paper/cache/si_comprehension.rds (studies/bayes_long/15_comprehension_compare.R).
-## Words & Gestures forms only: the SAME children, forms and items, scored once as understood
-## and once as produced. Average proportion of words by age: points observed (ages with 15+
-## forms; the two Thal waves are 13 and 16 months), solid M2 (shared kappa, child intercepts), dashed M0 (kappa = 1). Both models are
-## evaluated on the forms actually observed at each age.
-cmp_lang <- c(thal = "English (Thal)", norwegian = "Norwegian", japanese = "Japanese")
-cmp_lab  <- c(u = "understood", p = "produced")
-cmp_pal  <- c(understood = "#009E73", produced = "#D55E00")
-cmp_theme <- theme_minimal(base_size = 10) +
-  theme(panel.grid.minor = element_blank(), strip.text = element_text(face = "bold"), legend.position = "bottom")
-cc <- si_comp$curves |> dplyr::filter(n >= 15) |>
-  dplyr::mutate(lang = factor(cmp_lang[dataset], cmp_lang), measure = factor(cmp_lab[measure], cmp_lab))
-cl <- tidyr::pivot_longer(cc, c(M2, M0), names_to = "model", values_to = "fit") |>
-  dplyr::mutate(model = factor(ifelse(model == "M2", "accelerating (M2)", "pure accumulator (M0)"),
-                               c("accelerating (M2)", "pure accumulator (M0)")))
-ggplot(cc, aes(age, obs, colour = measure)) +
-  geom_line(data = cl, aes(y = fit, linetype = model), linewidth = 0.6) +
-  geom_point(aes(shape = measure), size = 1.6) +
-  facet_wrap(~lang) +
-  scale_colour_manual(values = cmp_pal, name = NULL) + scale_shape_manual(values = c(16, 17), name = NULL) +
-  scale_linetype_manual(values = c("solid", "22"), name = NULL) +
-  scale_x_continuous(breaks = seq(8, 20, 4)) +
-  labs(x = "age (months)", y = "proportion of words") + cmp_theme
-```
-
-<!--
-AI GENERATED (Claude Fable 5.2, 29 Dec 2026). Draft for Mike to rewrite: not reviewed, not part of the paper.
-CAPTION for tbl-comprehension.
-
-Acceleration ($\kappa$) for words understood and words produced, estimated on the same children, forms, and words from Words & Gestures forms. Brackets give 90% intervals. M2 estimates a single $\kappa$ for all children, so its intervals do not include uncertainty about which children were sampled; the M3 intervals do.
--->
-
-```{r tbl-comprehension}
-#| label: tbl-comprehension
-#| tbl-cap: ""
-## Same cache as fig-comprehension. Brackets are 90% intervals. M2 has one kappa for all children,
-## so its interval says nothing about variation between children; the M3 rows do include it.
-ct_k <- si_comp$kappa |> dplyr::select(fit, measure, kappa) |>
-  tidyr::pivot_wider(names_from = measure, values_from = kappa, names_prefix = "k_")
-ct <- ct_k |>
-  dplyr::mutate(dataset = sub(" .*", "", fit)) |> dplyr::left_join(si_comp$size, by = "dataset") |>
-  dplyr::mutate(lang = factor(cmp_lang[sub("_.*", "", dataset)], cmp_lang), set = ifelse(grepl("_", dataset), sub(".*_", "", dataset), "main"),
-                set = factor(set, c("main", "a3", "clock6", "noqc", "floor5"))) |>
-    dplyr::arrange(set, lang) |> dplyr::filter(set %in% c("main", "a3")) |> droplevels()
-ct_n <- table(ct$set)
-
-names(ct_n) <- c("All children with 2+ forms (M2)", "Children with 3+ forms (M3)")
-ct |> dplyr::transmute(lang = as.character(lang), children, forms, items, k_u, k_p) |>
-  knitr::kable(format = "latex", booktabs = TRUE, escape = FALSE, linesep = "", align = c("l", rep("r", 5)),
-               col.names = c("Dataset", "Children", "Forms", "Words", "understood", "produced")) |>
-  kableExtra::kable_styling(font_size = 8, latex_options = c("HOLD_position", "scale_down")) |>
-  kableExtra::add_header_above(c(" " = 4, "$\\\\kappa$" = 2), escape = FALSE) |>
-  kableExtra::pack_rows(index = ct_n)
 ```
 
 <!--
@@ -1124,4 +1032,96 @@ data.frame(q = names(sg_rows), dev = sapply(sg_rows, `[`, "development"), trn = 
   kableExtra::kable_styling(font_size = 9, latex_options = "HOLD_position") |>
   kableExtra::pack_rows(index = c("Fit quality" = 7, "Median $\\\\kappa$ [interquartile range]" = 4,
                                   "Same, simulated with every $\\\\kappa = 1$" = 3), escape = FALSE)
+```
+
+## Other Architectures
+
+The acceleration results we report in the main text are not specific to our choice of the GPT-2 architecture. We re-analyze the published fits of @chang2022. Fig. -@fig-si-cb-arch shows a similar distribution of per-word $\kappa$ values for the four different architectures reported in that study, which were trained on standard LM corpora rather than child-directed input. 
+
+```{r fig-si-cb-arch, fig.width=6.5, fig.height=4}
+#| label: fig-si-cb-arch
+#| fig-cap: "Per-word acquisition slopes for the four architectures studied in Chang & Bergen (2022) -- BERT, GPT-2, BiLSTM, LSTM -- trained on BookCorpus + WikiText-103. CHILDES-trained GPT-2 models (training axis) are overlaid in gray."
+
+# Data: build_cache.R §6 (fig6_llm_slopes.rds: slopes_cb_arch + slopes).
+cb   <- llm_slopes$slopes_cb_arch
+ours <- llm_slopes$slopes |>
+  dplyr::filter(group == "LMs: CHILDES (training)") |>
+  dplyr::transmute(arch = "GPT-2 / CHILDES (this work)", slope_natural)
+arch_pal <- c("BERT"="#7b3294","GPT-2"="#c2a5cf","BiLSTM"="#a6dba0","LSTM"="#008837",
+              "GPT-2 / CHILDES (this work)"="grey35")
+ggplot(dplyr::bind_rows(cb, ours), aes(slope_natural, colour=arch, fill=arch)) +
+  geom_density(alpha=0.15, linewidth=0.6) +
+  geom_vline(xintercept=1, linetype="dashed", colour="grey55", linewidth=0.4) +
+  annotate("text", x=1.15, y=Inf, hjust=0, vjust=1.5, size=2.8, colour="grey45",
+           label="kappa = 1 (unit accumulator)") +
+  scale_colour_manual(values=arch_pal, name=NULL) +
+  scale_fill_manual(values=arch_pal, name=NULL) +
+  coord_cartesian(xlim=c(0,4)) +
+  labs(x="per-word kappa: sigmoid slope on log(experience)", y="density") +
+  theme_minimal(base_size=10) +
+  theme(legend.position=c(0.78,0.72), legend.text=element_text(size=7.5),
+        legend.background=element_rect(fill="white", colour=NA))
+```
+
+<!--
+AI GENERATED (Claude Fable 5.2, 29 Dec 2026). Draft for Mike to rewrite: not reviewed, not part of the paper.
+SECTION: variability. Numbers are typed from the paper's caches as of this date; check them against the rendered tables.
+
+SUGGESTED HEADER
+
+## Variability in Acceleration Across Learners
+
+SUGGESTED TEXT
+
+Children differ widely from one another in their acceleration. To ask whether LMs show comparable variability, we computed one acceleration value for each learner. For children, this value is the fitted $\kappa_i$ from M3. For LMs, we treated each developmental sequence (one random seed, trained at every dataset size) as a learner and took the median of its per-word $\kappa$ values.
+
+LM learners can differ in their random seed and in their training data. The ten CHILDES developmental sequences differ only in seed. To vary the training data as well, we trained developmental sequences on three disjoint 24M-word subsets of each of two further corpora, BabyLM and ClimbMix, with eight seeds per subset (24 sequences per corpus).
+
+Fig. -@fig-variability shows the result. The coefficient of variation in acceleration was 31% for English-learning children and 42% for Norwegian-learning children. It was 8% across CHILDES models that differed only in seed, and 23% (BabyLM) and 15% (ClimbMix) across models that also differed in their training data. No LM learner had a median $\kappa$ above 3. Random seeds and data subsets are not an analogue of the differences between children, however, so we treat this comparison as descriptive.
+-->
+
+<!--
+AI GENERATED (Claude Fable 5.2, 29 Dec 2026). Draft for Mike to rewrite: not reviewed, not part of the paper.
+CAPTION for fig-variability.
+
+Variability in acceleration across learners. Each point is one learner: a child (fitted $\kappa_i$ from M3, with the three English datasets pooled) or one LM developmental sequence (median per-word $\kappa$). CHILDES models are 10 random seeds; BabyLM and ClimbMix models are 8 seeds on each of 3 disjoint 24M-word subsets. Vertical bars show medians and the dashed line marks the pure accumulator ($\kappa = 1$). Labels give the coefficient of variation with a 95% bootstrap interval over learners. The x-axis is logarithmic; 6 of 1,668 children with fitted $\kappa_i \leq 0$ are not plotted but are included in the coefficient of variation.
+-->
+
+```{r fig-variability, fig.width=6.5, fig.height=3.4}
+#| label: fig-variability
+#| fig-cap: ""
+## Moved from main-text Fig 3B (2026-12). Between-learner VARIABILITY in developmental kappa. Each point = one
+## learner: a child (fitted kappa_i) or one LM training run (per-ladder median
+## per-word kappa; CHILDES = 10 seeds, BabyLM / ClimbMix = 3 disjoint subsets x
+## 8 seeds each -- the composition control). CV annotations quantify dispersion.
+## Same warm/cool split as slope_pal. The previous set measured dE 11.1 under simulated
+## deuteranopia -- its worst pair was genuinely confusable -- against 17.6 here.
+vpal <- c("Children (English)"="#D55E00","Children (Norwegian)"="#E69F00",
+          "LMs: CHILDES"="#0072B2","LMs: BabyLM"="#56B4E9","LMs: ClimbMix"="#CC79A7")
+## Use the cached bootstrap CIs (build_cache_short.R) rather than recomputing the bare
+## point estimate: a CV from 8-10 seeds, with both mean and variance estimated from fitted
+## kappa, is unstable, so the interval is the honest summary. Resampled over learners
+## within population.
+## Labels are right-aligned in a gutter beyond every row's data: the children's clouds
+## reach ~55 while the LM rows stop near 3, so the axis is extended to leave clear space
+## on the right. A log axis absorbs the extra decade cheaply, and one shared alignment
+## reads better than five ragged ones.
+lab_cv <- llm_slopes$vary_cv |>
+  mutate(lab = sprintf("%.0f%% [%.0f-%.0f]", cv, cv_lo, cv_hi))
+# CV is computed on ALL learners; the log axis display drops the handful of
+# children whose posterior-median kappa_i is non-positive (6 of 1,668).
+ggplot(llm_slopes$vary |> dplyr::filter(kappa > 0),
+             aes(kappa, forcats::fct_rev(population), colour=population)) +
+  geom_jitter(position=position_jitter(height=0.22, seed=1), alpha=0.25, size=0.9) +
+  stat_summary(fun=median, geom="crossbar", width=0.5, linewidth=0.5, colour="grey20") +
+  geom_text(data=lab_cv, aes(x=380, y=forcats::fct_rev(population), label=lab),
+            inherit.aes=FALSE, size=3.0, hjust=1, colour="grey30") +
+  geom_vline(xintercept=1, linetype="dashed", colour="grey55", linewidth=0.4) +
+  scale_x_log10(breaks=c(0.5,1,2,5,10,20,50)) +
+  scale_colour_manual(values=vpal, guide="none") +
+  coord_cartesian(xlim=c(0.4,400)) +
+  labs(subtitle="Variability in acceleration",
+       x="developmental kappa (log scale)", y=NULL) +
+  theme_minimal(base_size=11) +
+  theme(plot.subtitle=element_text(face="bold"), panel.grid.minor=element_blank())
 ```
