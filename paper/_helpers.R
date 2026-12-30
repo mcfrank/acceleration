@@ -50,6 +50,65 @@ WORDBANK_PALETTE <- c("0.1"  = "#0072B2",   # blue
 # The five main-text by-study units (English split into its 3 datasets)
 PAPER_LANGS <- c("thal", "smith", "marchman", "norwegian", "japanese")
 
+# ---- exposures at acquisition (main-text Fig 2, SI fig-lm-exposures) ----
+# One panel per word class: exposures to a word by the time it is acquired, against when
+# that is. Children (main text) and language models (SI) are drawn by the same function on
+# the same y-range, so the two figures compare directly.
+ACQ_NICE <- c("nouns" = "Nouns", "action words" = "Action Words",
+              "descriptive words" = "Descriptive Words", "function words" = "Function Words")
+# Tol muted rather than Okabe-Ito. Fig 1B's percentile bands already own the Okabe-Ito
+# blue/sky/pink/orange slots, and colour there encodes an ORDERED quantity; reusing those
+# same hues here for nominal word classes made the two figures read as one encoding.
+# Chosen by search over colourblind-safe candidates: within-palette separability is
+# unchanged (worst dE 20.6 vs 20.7 before) while the worst-case distance from the Fig 1B
+# ramp goes from 0.0 -- literally the same hexes -- to 13.0. Clears black (30.8) and the
+# context grey (27.8). All dE are CIE Lab, worst case over normal/deutan/protan/tritan.
+ACQ_PAL <- c("nouns" = "#117733", "action words" = "#CC6677",
+             "descriptive words" = "#999933", "function words" = "#882255")
+ACQ_YLIM <- c(8, 1e6)                 # shared, so exposure counts compare across the two figures
+acq_in_y <- function(d) dplyr::filter(d, N_word >= ACQ_YLIM[1], N_word <= ACQ_YLIM[2])
+# Words to label: the k most extreme on each axis end WITHIN each class. Pooled, the budget
+# went to whichever class had the extreme values. k = 1 because four panels per row are
+# ~1.7in wide.
+acq_extremes <- function(d, x, y, k = 1) d |> dplyr::group_by(lexical_class) |>
+  dplyr::group_modify(~ dplyr::bind_rows(
+    dplyr::slice_min(.x, .data[[x]], n = k, with_ties = FALSE), dplyr::slice_max(.x, .data[[x]], n = k, with_ties = FALSE),
+    dplyr::slice_min(.x, .data[[y]], n = k, with_ties = FALSE), dplyr::slice_max(.x, .data[[y]], n = k, with_ties = FALSE)) |>
+    dplyr::distinct(word, .keep_all = TRUE)) |> dplyr::ungroup()
+# d: one row per word with lexical_class, N_word (exposures at acquisition) and the column
+# named in x (when it is acquired). fit_lab: the legend name of the fitted lines.
+acq_panel <- function(d, x, fit_lab) {
+  d <- dplyr::mutate(d, x = .data[[x]])
+  ggplot(d, aes(x, N_word)) +
+    ## Every word repeated in grey behind each panel. Without it each facet looks like the
+    ## whole dataset and the reader loses that function words sit ~2 orders of magnitude
+    ## above nouns.
+    geom_point(data = dplyr::select(d, -lexical_class), colour = "grey85", alpha = 0.6, size = 0.5) +
+    geom_point(aes(colour = lexical_class), alpha = 0.55, size = 0.9) +
+    ## se = TRUE: split by class, the descriptive-words slope is not resolved for children
+    ## (n = 62; 95% CI contains the M0 slope). The band says so.
+    geom_smooth(aes(colour = lexical_class, fill = lexical_class, linetype = fit_lab),
+                method = "lm", se = TRUE, linewidth = 0.8, formula = y ~ x, alpha = 0.18) +
+    ggrepel::geom_text_repel(data = acq_extremes(d, "x", "N_word"),
+                             aes(label = sub("[ ]*\\(.*\\)$", "", word)), size = 2.5,
+                             max.overlaps = Inf, min.segment.length = 0, seed = 1,
+                             segment.size = 0.2, segment.colour = "grey50") +
+    facet_wrap(~ lexical_class, nrow = 1, labeller = as_labeller(ACQ_NICE)) +
+    scale_y_log10(labels = scales::label_number(big.mark = ","),
+                  breaks = 10^(1:6), limits = ACQ_YLIM) +
+    ## no colour key: the facet strip names the class, so a legend would only repeat it
+    scale_colour_manual(values = ACQ_PAL, guide = "none") +
+    scale_fill_manual(values = ACQ_PAL, guide = "none") +
+    scale_linetype_manual(values = c("Accelerating (M3)" = "solid", "Language models" = "solid",
+                                     "Pure accumulator (M0)" = "dashed"),
+                          name = NULL) +
+    guides(linetype = guide_legend(override.aes = list(colour = "black", fill = NA))) +
+    theme_minimal(base_size = 9) +
+    theme(legend.position = "bottom", legend.margin = margin(0, 0, 0, 0),
+          panel.grid.minor = element_blank(), plot.margin = margin(12, 6, 2, 4),
+          strip.text = element_text(face = "bold", size = 9))
+}
+
 # ---- Figure 1 schematic ----------------------------------------------
 # Stand-alone illustrative ggplot — no data needed; pure model display.
 make_fig1_schematic <- function() {
