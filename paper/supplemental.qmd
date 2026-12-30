@@ -851,15 +851,30 @@ ggplot(llm_slopes$vary |> dplyr::filter(kappa > 0),
   theme(plot.subtitle=element_text(face="bold"), panel.grid.minor=element_blank())
 ```
 
+```{r fig-lm-exposures, fig.width=7, fig.height=2.4}
+#| label: fig-lm-exposures
+#| fig-cap: ""
+## Moved from main-text Fig 2B (2026-12). The language-model parallel to main-text Fig 2:
+## exposures to a word by the training budget at which the ladder acquires it, one panel per
+## word class. D_50 is the budget at which a word's surprisal first drops below 6 nats (why,
+## and the alternatives: studies/llm/lm_acquisition.R and tbl-lm-acquisition, next). Drawn
+## by the same function and on the same y-range as Fig 2 (acq_panel(), paper/_helpers.R).
+acq_panel(acq_in_y(fig2_lm$items), "D_50", "Language models") +
+  scale_x_log10(breaks = c(1e6, 3e6, 1e7), labels = c("1M", "3M", "10M")) +
+  labs(x = "Training words when surprisal drops below threshold", y = "Language models:\nexposures at acquisition") +
+  guides(linetype = "none")
+```
+
 ```{r tbl-lm-acquisition}
 #| label: tbl-lm-acquisition
 #| tbl-cap: ""
-## Robustness of Fig 2B, from paper/cache/fig2_lm.rds (studies/llm/lm_acquisition.R, which
+## Robustness of fig-lm-exposures, from paper/cache/fig2_lm.rds (studies/llm/lm_acquisition.R, which
 ## defines both slopes). Common slope within word class, class intercepts; intervals are
 ## 95% bootstrap over words. r and the corrected slope come from split halves of the seeds;
 ## the correction removes seed noise, which sits on both axes and pulls the slope toward +1.
+## The cached label of the plotted measure still says "(Fig 2B)", where the figure used to be.
 fig2_lm$checks |>
-  dplyr::transmute(set, n, b = sprintf("%+.2f [%+.2f, %+.2f]", b, b_lo, b_hi),
+  dplyr::transmute(set = sub("Fig 2B", paste("Fig.", .si_labels[["fig-lm-exposures"]]), set, fixed = TRUE), n, b = sprintf("%+.2f [%+.2f, %+.2f]", b, b_lo, b_hi),
                    e = sprintf("%+.2f [%+.2f, %+.2f]", e, e_lo, e_hi),
                    r = ifelse(is.na(r), "", sprintf("%.2f", r)),
                    e_corr = ifelse(is.na(e_corr), "", sprintf("%+.2f", e_corr))) |>
