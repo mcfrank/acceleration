@@ -4,22 +4,19 @@ author:
     affiliations: 
       - name: Department of Psychology, Stanford University
         id: a
-    # For submission, fill in and uncomment (PNAS prints both on page 1):
-    # email:
-    # orcid:
-    # attributes:
-    #   corresponding: true
+        email: mcfrank@stanford.edu
+        orcid: 0000-0002-7551-4378
+    attributes:
+      corresponding: true
 
 title: Children, but not language models, show accelerating returns in vocabulary growth
-#Children but not language models learn words via accelerating accumulation 
-#Children but not language models learn vocabulary via accelerating accumulation
-#Efficiency and acceleration in the accumulation of children’s early vocabulary
 title-short: Accelerating accumulator models
 keywords: [Early word learning, Bayesian data analysis, Large language models]
 # Page-1 boxes. Each prints once it is filled in and uncommented.
-# significance: |            # 120 words maximum
-# author_contributions:
-# conflict_of_interest:
+significance: | 
+  FOO
+author_contributions: M.C.F designed and performed all research and wrote the paper.
+conflict_of_interest: No conflict of interest declared.
 abstract: |
   \noindent Children learn hundreds of words over the first years of their lives, in a process that begins slowly but quickly picks up speed. Prior models describe vocabulary growth as evidence accumulation over time. Here we show that the process is best characterized as *accelerating* accumulation: children learn more from each additional unit of linguistic experience than they did from the one before. In contrast to children, language models -- even those trained on child-directed speech -- do not accelerate. Instead, they show constant proportional returns on new data, consistent with scaling laws. Children learn using many orders of magnitude less training data than language models; their increasingly efficient use of their learning input is a candidate explanation. 
   
@@ -61,7 +58,7 @@ format:
     # Reset both numbers whenever the text on page 1 changes.
     include-before-body:
       text: |
-        \firstpage[7]{6}
+        \firstpage[10]{5}
 ---
 
 ```{r setup, include=FALSE}
@@ -123,7 +120,7 @@ Variability is a ubiquitous feature of early language [@frank2021;@kidd2020]. Th
 
 ```{r fig-schematic, fig.width=7, fig.height=6.3}
 #| label: fig-schematic
-#| fig-cap: "The accelerating accumulator provides a psychometric model of vocabulary growth across datasets and languages. (A) Model predictions in latent-ability ($\\theta$) space and, projected through the logistic item response model, in words-produced (CDI) space. Both pure accumulator ($\\kappa = 1$, dashed) and accelerating accumulator predictions are plotted. Greater efficiency ($\\xi$) lifts the curve's level, while greater acceleration ($\\kappa$) fans it open. (B) Individual children's observed trajectories (gray) for each of the five longitudinal datasets, with quantiles computed across the per-child parameters of the fitted models (colored percentile bands for M2 and M3; black lines for M0 and M1, which do not vary across individuals)."
+#| fig-cap: "(A) Model predictions in latent-ability ($\\theta$) space and, projected through the logistic item response model, in words-produced (CDI) space. Both pure accumulator ($\\kappa = 1$, dashed) and accelerating accumulator predictions are plotted. Greater efficiency ($\\xi$) lifts the curve's level, while greater acceleration ($\\kappa$) fans it open. (B) Individual children's observed trajectories (gray) for each of the five longitudinal datasets, with quantiles computed across the per-child parameters of the fitted models (colored percentile bands for M2 and M3; black lines for M0 and M1, which do not vary across individuals)."
 
 ## Fig 1 precomputed in paper/build_cache_short.R (fig1_fan.rds). Three-block
 ## composite via cowplot: (A) graphical model image; (B) conceptual theta -> CDI
@@ -290,9 +287,9 @@ acq_panel(kid_d, "t_50", "Accelerating (M3)") +
 
 The accelerating accumulator model captures a salient fact about language acquisition: the number of exposures necessary to produce a word decreases dramatically over childhood. A toddler may have heard a word like "book" thousands of times before they say it; a few years later a preschooler may hear "ibex" a handful of times on a trip to the zoo and repeat it the next day. 
 
-To quantify this phenomenon, we computed each word's age of acquisition (AoA) from our fitted models, with AoA defined as the point at which 50% of children produce the word ($t_{50}$ -- in other words, the age at which child ability and word difficulty balance: $t_{50}(j) = a_0 \exp\!\big((\delta_j - \log H - \mu_\xi)/\kappa\big)$. Then for each word, we estimated the cumulative word frequency for an individual child based on transcripts of speech to children [@macwhinney2000]. 
+To quantify this phenomenon, we computed each word's age of acquisition (AoA) from our fitted models, with AoA defined as the point at which 50% of children produce the word ($t_{50}$) -- in other words, the age at which child ability and word difficulty balance: $t_{50}(j) = a_0 \exp\!\big((\delta_j - \log H - \mu_\xi)/\kappa\big)$. Then for each word, we estimated the cumulative word frequency for an individual child based on transcripts of speech to children [@macwhinney2000]. 
 
-@fig-efficiency shows the relationship between cumulative exposures and age of acquisition for the accelerating accumulator. Within each word class (e.g., nouns, verbs, and function words), the number of examples experienced before production drops exponentially with development. In contrast, the fitted pure accumulator predicts a far shallower decline; it cannot reproduce the observed range of acquisition ages, predicting that many early acquired words will not be learned until adolescence (`r si_ref("fig-aoa-m0", "tbl-aoa-m0")`). 
+@fig-efficiency shows the relationship between cumulative exposures and age of acquisition for the accelerating accumulator. Within each word class (e.g., nouns, verbs, and function words), the number of examples experienced before production drops exponentially with development. In contrast, the fitted pure accumulator predicts a far shallower decline; it cannot reproduce the observed range of acquisition ages, predicting that many early acquired words will not be learned until adolescence (`r si_ref("fig-aoa-m0", "tbl-aoa-m0")`). `r si_ref("fig-lm-exposures", "tbl-lm-acquisition")` gives parallel figures for LMs. 
 
 This analysis likely understates the degree of change in efficiency as it assumes that each exposure to a word is equally meaningful. Individual exposures vary widely in how much information they give. Sometimes words are overheard rather than directed to the child, or lack physical context to allow for clear inference [@cartmill2013;@mollica2017]. Capturing this variation in the informativeness of individual exposures will require data about individual children's language experiences, however. 
 
@@ -376,7 +373,7 @@ cowplot::plot_grid(pA, pB, ncol = 1, labels = c("A", "B"), label_size = 12,
 
 Do LMs show the same acceleration as children? To evaluate this question, we begin by building a bridge between well-known "scaling laws" for large language models [@hoffmann2022] and the model we describe here for vocabulary growth. The loss $L$ of a neural network language model on a dataset of size $D$ is $L = E + \frac{B}{D^\beta}$, where $B$ and $\beta$ are the free parameters of a power law and $E$ is the entropy of the text being modeled [@hoffmann2022]. This power law scaling behavior can emerge from a set of independently learned "quanta" that are themselves power-law distributed [@michaud2024]; the words of natural language follow such a power law and are potential quanta of this type.
 
-To trace the emergence of individual words in LMs, we fit sigmoidal curves to the trajectory of surprisal values (negative log probability of individual words) across training (following [@chang2022]). These sigmoids provide a link to the logistic curves in the Rasch model we used with children. The slope of the sigmoid for each word has the same units as our acceleration parameter $\kappa$ -- it captures how fast evidence for that particular word accumulates with training data. 
+To trace the emergence of individual words in LMs, we fit sigmoidal curves to the trajectory of surprisal values (negative log probability of individual words) across training (following [@chang2022]). These sigmoids provide a link to the logistic curves in the Rasch model we used with children (see `r si_ref("fig-sigmoid","tbl-sigmoid")` for examples and fit statistics). The slope of the sigmoid for each word has the same units as our acceleration parameter $\kappa$ -- it captures how fast evidence for that particular word accumulates with training data. 
 
 We computed the distribution of these slopes on GPT-2 models [@radford2019] trained on 24M words of English child-directed speech from the CHILDES archive [@macwhinney2000;@feng2024;@huebner2021], approximating a three-year-old child's total language input (SI: Input Estimation). Per-word $\kappa$ estimates computed across training checkpoints clustered around 1 (see @fig-llm-acceleration A, "training" sequence): knowledge about individual words accumulated gradually. This analysis computes learning over multiple training passes through the same dataset, however. We thus trained "developmental" sequences of GPT-2 models. Each model in a sequence was trained to convergence on an increasingly larger subsample of the CHILDES data, ranging from .5M words to 24M words. $\kappa$ values computed across these runs also showed no evidence of acceleration. In contrast, when we applied the same by-word estimator to data from children, we found high $\kappa$ values (`r si_ref("fig-perword-4pl", "tbl-perword-4pl")`). $\kappa$ variation was far higher in children than LMs, for varying training seeds and even for varying input corpora (`r si_ref("fig-variability")`).
 
@@ -426,7 +423,7 @@ All models were fit using cmdstanr, with four independent chains, typically with
 
 ## Learning efficiency
 
-Age of acquisition for each word was computed based on the weighted average of word difficulties $\delta_j$ from the three fitted M3 models for English. For the population level of $\xi$ and $\kappa$, we computed the earliest age at which there was at least a .5 probability of producing the word. Average exposures per month to each word were computed as $N_j = R \cdot t_{50}(j) \cdot p_j$, where $R$ is the rate of input (words/month), $t_{50}(j)$ is the word-level age of acquisition computed above, and $p_j$ is the word's corpus probability. We used average input estimates derived from @sperry2019 and @hart1995 for our estimate of $R$ (see SI: Input Estimation), and computed $p_j$ from empirical word frequencies in all North American English corpora in childes-db release 2021.1. 
+Age of acquisition for each word was computed based on the weighted average of word difficulties $\delta_j$ from the three fitted M3 models for English. For the population level of $\xi$ and $\kappa$, we computed the earliest age at which there was at least a .5 probability of producing the word. Cumulative exposures to each word were computed as $N_j = R \cdot t_{50}(j) \cdot p_j$, where $R$ is the rate of input (words/month), $t_{50}(j)$ is the word-level age of acquisition computed above, and $p_j$ is the word's corpus probability. We used average input estimates derived from @sperry2019 and @hart1995 for our estimate of $R$ (see SI: Input Estimation), and computed $p_j$ from empirical word frequencies in all North American English corpora in childes-db release 2021.1. 
 
 ## Language model training
 
@@ -472,7 +469,7 @@ Next, to estimate the slope of acquisition of individual words, @chang2022 compu
 
 # Acknowledgments
 
-**Funding**: Computing for this project was performed on the Sherlock and Marlowe clusters. We would like to thank Stanford University and Stanford Research Computing for providing computational resources and support that contributed to these research results. Funds for computational experiments were also provided by a gift from Meta to support research on children's home language environment. **Author contributions**: M.C.F designed and performed all research and wrote the paper. Claude Code (with Opus 4.6 -- 5.5 and Fable 5 -- 5.2) was used for code generation, visualization, and simulation infrastructure. **Competing interests**: The author declares no competing interests. **Data, code, and materials availability**: Reproducible code for this paper is available at <https://github.com/mcfrank/acceleration>. All model fits are archived at <https://redivis.com/datasets/datapages.acceleration:a1c7>. Data were retrieved from Wordbank using the `wordbankr` package [@frank2017] and CHILDES using the\ `childesr` package [@sanchez2019]. All trained LMs are available at <https://huggingface.co/mcxfrank/childes-gpt2-ladder> and <https://huggingface.co/mcxfrank/gpt2-composition-control>.
+**Funding**: Computing for this project was performed on the Sherlock and Marlowe clusters. We would like to thank Stanford University and Stanford Research Computing for providing computational resources and support that contributed to these research results. Funds for computational experiments were also provided by a gift from Meta to support research on children's home language environment. **AI Disclosure**: Claude Code (with Opus 4.6 -- 5.6 and Fable 5 -- 5.2) was used for code generation, visualization, simulation infrastructure, and checking of code and text. ChatGPT 6.1 -- 6.3 was used for text feedback. **Competing interests**: The author declares no competing interests. **Data, code, and materials availability**: Reproducible code for this paper is available at <https://github.com/mcfrank/acceleration>. All model fits are archived at <https://redivis.com/datasets/datapages.acceleration:a1c7>. Data were retrieved from Wordbank using the `wordbankr` package [@frank2017] and CHILDES using the\ `childesr` package [@sanchez2019]. All trained LMs are available at <https://huggingface.co/mcxfrank/childes-gpt2-ladder> and <https://huggingface.co/mcxfrank/gpt2-composition-control>.
 
 # References
 
