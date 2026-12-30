@@ -271,83 +271,21 @@ cowplot::plot_grid(pB, pC, ncol = 1, rel_heights = c(1, 1.5),
 
 # Accelerating accumulation implies less exposure is needed for later-acquired words
 
-```{r fig-efficiency, fig.width=7, fig.height=4.8}
+```{r fig-efficiency, fig.width=7, fig.height=2.6}
 #| label: fig-efficiency
 #| fig-cap: "Estimated cumulative exposures to a word, plotted by the age at which 50% of the children in our three English-language datasets were estimated to produce the word. Subplots show different word classes, and solid and dashed lines show simple linear fits from the accelerating (M3) and pure accumulator (M0) models, respectively; gray dots show the full distribution of words across all word classes."
 
-items <- fig2$items
-NICE <- c("nouns" = "Nouns", "action words" = "Action Words",
-          "descriptive words" = "Descriptive Words", "function words" = "Function Words")
-## Tol muted rather than Okabe-Ito. Fig 1B's percentile bands already own the Okabe-Ito
-## blue/sky/pink/orange slots, and colour there encodes an ORDERED quantity; reusing those
-## same hues here for nominal word classes made the two figures read as one encoding.
-## Chosen by search over colourblind-safe candidates: within-palette separability is
-## unchanged (worst dE 20.6 vs 20.7 before) while the worst-case distance from the Fig 1B
-## ramp goes from 0.0 -- literally the same hexes -- to 13.0. Clears black (30.8) and the
-## context grey (27.8). All dE are CIE Lab, worst case over normal/deutan/protan/tritan.
-PAL <- c("nouns" = "#117733", "action words" = "#CC6677",
-         "descriptive words" = "#999933", "function words" = "#882255")
-## (A) children, (B) the developmental ladder of language models; one panel per word class.
-## Labels: the k most extreme words on each axis end WITHIN each class. Pooled, the budget
-## went to whichever class had the extreme values. k = 1 (it was 2 at two panels per row)
-## because four panels per row are ~1.7in wide.
-k <- 1
-extremes <- function(d, x, y) d |> group_by(lexical_class) |>
-  group_modify(~ bind_rows(
-    slice_min(.x, .data[[x]], n = k, with_ties = FALSE), slice_max(.x, .data[[x]], n = k, with_ties = FALSE),
-    slice_min(.x, .data[[y]], n = k, with_ties = FALSE), slice_max(.x, .data[[y]], n = k, with_ties = FALSE)) |>
-    distinct(word, .keep_all = TRUE)) |> ungroup()
-YLIM <- c(8, 1e6)                                    # shared, so exposure counts compare across rows
-in_y <- function(d) filter(d, N_word >= YLIM[1], N_word <= YLIM[2])
-kid_d <- items |> filter(t_50 >= fig2$xlim[1], t_50 <= fig2$xlim[2]) |> in_y()
-## D_50 here is the budget at which a word's surprisal first drops below 6 nats (why, and the
-## alternatives: studies/llm/lm_acquisition.R and SI tbl-lm-acquisition).
-lm_d  <- in_y(fig2_lm$items)
-
-acq_panel <- function(d, x, fit_lab) {
-  d <- mutate(d, x = .data[[x]])
-  ggplot(d, aes(x, N_word)) +
-    ## Every word repeated in grey behind each panel. Without it each facet looks like the
-    ## whole dataset and the reader loses that function words sit ~2 orders of magnitude
-    ## above nouns.
-    geom_point(data = select(d, -lexical_class), colour = "grey85", alpha = 0.6, size = 0.5) +
-    geom_point(aes(colour = lexical_class), alpha = 0.55, size = 0.9) +
-    ## se = TRUE: split by class, the descriptive-words slope is not resolved for children
-    ## (n = 62; 95% CI contains the M0 slope). The band says so.
-    geom_smooth(aes(colour = lexical_class, fill = lexical_class, linetype = fit_lab),
-                method = "lm", se = TRUE, linewidth = 0.8, formula = y ~ x, alpha = 0.18) +
-    ggrepel::geom_text_repel(data = extremes(d, "x", "N_word"),
-                             aes(label = sub("[ ]*\\(.*\\)$", "", word)), size = 2.5,
-                             max.overlaps = Inf, min.segment.length = 0, seed = 1,
-                             segment.size = 0.2, segment.colour = "grey50") +
-    facet_wrap(~ lexical_class, nrow = 1, labeller = as_labeller(NICE)) +
-    scale_y_log10(labels = scales::label_number(big.mark = ","),
-                  breaks = 10^(1:6), limits = YLIM) +
-    ## no colour key: the facet strip names the class, so a legend would only repeat it
-    scale_colour_manual(values = PAL, guide = "none") +
-    scale_fill_manual(values = PAL, guide = "none") +
-    scale_linetype_manual(values = c("Accelerating (M3)" = "solid", "Language models" = "solid",
-                                     "Pure accumulator (M0)" = "dashed"),
-                          name = NULL) +
-    guides(linetype = guide_legend(override.aes = list(colour = "black", fill = NA))) +
-    theme_minimal(base_size = 9) +
-    theme(legend.position = "bottom", legend.margin = margin(0, 0, 0, 0),
-          panel.grid.minor = element_blank(), plot.margin = margin(12, 6, 2, 4),
-          strip.text = element_text(face = "bold", size = 9))
-}
+## Children only. The parallel panel for language models (panel B until 2026-12) is SI
+## fig-lm-exposures. acq_panel() and its palette are in paper/_helpers.R, shared with that figure.
+kid_d <- fig2$items |> filter(t_50 >= fig2$xlim[1], t_50 <= fig2$xlim[2]) |> acq_in_y()
 ## Dashed lines are the FITTED PURE ACCUMULATOR (M0), from the same counterfactual the SI
 ## reports (fig2$m0_lines, built in paper/build_cache_short.R from si_fig2_m0.rds). They are
-## semi-log fits because that is panel A's geometry -- linear age, log10 exposures -- not
+## semi-log fits because that is this figure's geometry -- linear age, log10 exposures -- not
 ## the log-log elasticities in the SI table. Black and dashed to match Fig 1.
-pA <- acq_panel(kid_d, "t_50", "Accelerating (M3)") +
+acq_panel(kid_d, "t_50", "Accelerating (M3)") +
   geom_line(data = fig2$m0_lines, aes(t_50, N_word, linetype = "Pure accumulator (M0)"), colour = "black", linewidth = 0.6) +
   scale_x_continuous(limits = fig2$xlim) +
   labs(x = "Age (months) when 50% of children produce word", y = "Children:\nexposures at acquisition")
-pB <- acq_panel(lm_d, "D_50", "Language models") +
-  scale_x_log10(breaks = c(1e6, 3e6, 1e7), labels = c("1M", "3M", "10M")) +
-  labs(x = "Training words when surprisal drops below threshold", y = "Language models:\nexposures at acquisition") +
-  guides(linetype = "none")
-cowplot::plot_grid(pA, pB, ncol = 1, rel_heights = c(1.1, 1), labels = c("A", "B"), label_size = 12)
 ```
 
 The accelerating accumulator model captures a salient fact about language acquisition: the number of exposures necessary to produce a word decreases dramatically over childhood. A toddler may have heard a word like "book" thousands of times before they say it; a few years later a preschooler may hear "ibex" a handful of times on a trip to the zoo and repeat it the next day. 
