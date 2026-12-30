@@ -1,7 +1,7 @@
-# Accelerating returns in word learning
+# Accelerating returns in vocabulary growth
 
 Code, model fits, and manuscript for **"Children, but not language models, show
-accelerating returns in word learning."**
+accelerating returns in vocabulary growth."**
 
 Children's vocabulary growth is modelled as an accumulator in which latent ability rises
 with the log of accumulated input, and a word is produced once ability exceeds that word's
@@ -195,28 +195,40 @@ Each step regenerates what the step above it starts from, working back to public
 
 1. **The manuscript, from committed intermediate results** — the demo above.
 2. **The intermediate results, from the model fits.** The fits are archived publicly on
-   Redivis at **<https://redivis.com/datasets/datapages.acceleration:a1c7>** (v1.1), in
-   four tables: `stan_fits` (Stan data bundles, posterior summaries, draws, diagnostics,
-   per-child and per-word exports), `lm_ladders` (per-word language-model learning
-   curves), `loo_objects` (pointwise LOO, about 1 GB, needed only for the LOO
-   tables) and `word_frequencies` (the CHILDES word frequencies behind Fig. 2). This
-   fetches everything except the LOO objects, 58 MB, into the layout the scripts expect:
+   Redivis at **<https://redivis.com/datasets/datapages.acceleration:a1c7>** (v2.0), in
+   four tables of files: `stan_fits` (Stan data bundles, posterior summaries, draws,
+   diagnostics, per-child and per-word exports), `lm_ladders` (per-word language-model
+   learning curves and sigmoid fits), `loo_objects` (pointwise LOO, 1.6 GB, needed only
+   for the model-comparison tables) and `word_frequencies` (the CHILDES word frequencies
+   behind Fig. 2). Redivis stores the files flat, so
+   [`journal/fits_archive_manifest.csv`](journal/fits_archive_manifest.csv) lists the
+   folder each one belongs in, with its size and md5. This fetches everything except the
+   LOO objects, about 100 MB, and puts each file where the scripts expect it:
 
    ```r
    library(redivis)
-   ds  <- redivis$organization("datapages")$dataset("acceleration:a1c7", version = "v1.1")
-   out <- "fits/bayes_long/summaries"
-   ds$table("stan_fits")$download_files(path = out)
-   bundles <- list.files(out, "^bundle_", full.names = TRUE)
-   file.rename(bundles, file.path("fits/bayes_long", basename(bundles)))
-   ds$table("lm_ladders")$download_files(path = "fits/llm")
-   ds$table("word_frequencies")$download_files(path = "fits")
+   ds  <- redivis$organization("datapages")$dataset("acceleration:a1c7", version = "v2.0")
+   man <- read.csv("journal/fits_archive_manifest.csv")
+   tmp <- tempfile(); dir.create(tmp)
+   for (t in c("stan_fits", "lm_ladders", "word_frequencies")) ds$table(t)$to_directory()$download(path = tmp)
+   man <- man[file.exists(file.path(tmp, man$file)), ]
+   for (d in unique(man$folder)) dir.create(d, recursive = TRUE, showWarnings = FALSE)
+   stopifnot(tools::md5sum(file.path(tmp, man$file)) == man$md5)
+   file.copy(file.path(tmp, man$file), file.path(man$folder, man$file))
    ```
 
-   The Redivis client asks you to log in on first use (a free account is enough);
-   non-interactive scripts can set `REDIVIS_API_TOKEN` instead. The cache-building
-   scripts, the order to run them in and their traps are listed claim by claim in
+   Add `"loo_objects"` to the list of tables to fetch the LOO objects as well. The Redivis
+   client asks you to log in on first use (a free account is enough); non-interactive
+   scripts can set `REDIVIS_API_TOKEN` instead. The cache-building scripts, the order to
+   run them in and their traps are listed claim by claim in
    [`journal/ACCELERATION_PROVENANCE.md`](journal/ACCELERATION_PROVENANCE.md).
+
+   v2.0 holds the fits behind the current manuscript. Version v1.1 holds the fits
+   made before December 2026, when the key that links a child's forms was found to merge
+   different children in two datasets (Marchman and Norwegian); it stays available under
+   its version tag.
+   `studies/bayes_long/18_archive_fits.R` is the script that staged, checked and released
+   the archive.
 3. **The fits, from the model inputs.** On a Slurm cluster, `studies/bayes_long/fit.slurm`
    runs one dataset × model; `fcv.slurm` and `pool.slurm` run the forward
    cross-validation and the pooled fit, and `cluster/sherlock/setup_R.R` sets up R and
